@@ -170,12 +170,12 @@ export function moldeCartao(numQuestoes: number, numAlternativas: number): Molde
  *   ■ ▪  GABARITO · nº 12                      ▪▫▪▪▫▫▪▫▪▪▫▪  ■
  *        Nome do aluno
  *        A B C D        A B C D        A B C D
- *     01 ○ ○ ○ ○     05 ○ ○ ○ ○     09 ○ ○ ○ ○
+ *     01 ○ ○ ○ ○     06 ○ ○ ○ ○     11 ○ ○ ○ ○
  *     …
  *   ■                                                        ■
  *
- * Linhas por coluna: o mínimo possível (ao menos 4), para o bloco ficar baixo
- * e largo — ele divide a página com a prova.
+ * Linhas por coluna: múltiplo de 5 (como gabarito de papel: 01–05, 06–10…),
+ * o menor que caiba na largura — o bloco fica baixo e largo.
  */
 export const BLOCO = {
   marcador: 5,
@@ -191,7 +191,7 @@ export const BLOCO = {
   codigoLado: 2.4,
   codigoPasso: 3.6,
   larguraMin: 104,
-  linhasMin: 4,
+  grupo: 5, // questões por bloco da coluna: colunas de 5, 10, 15…
 };
 
 /** Quantas colunas cabem numa largura (mm) — usado para o bloco não passar da página. */
@@ -204,7 +204,8 @@ export function moldeBloco(numQuestoes: number, numAlternativas: number, largura
   const n = Math.max(1, Math.min(MAX_QUESTOES, numQuestoes));
   const alts = Math.max(2, Math.min(5, numAlternativas));
   const maxCols = colunasQueCabem(larguraMax, alts);
-  const linhas = Math.max(Math.min(n, BLOCO.linhasMin), Math.ceil(n / maxCols));
+  // colunas sempre em múltiplos de 5 (5+5, 5+5+5, 10+10…), o menor que caiba na largura
+  const linhas = n <= BLOCO.grupo ? n : Math.ceil(Math.ceil(n / maxCols) / BLOCO.grupo) * BLOCO.grupo;
   const colunas = Math.ceil(n / linhas);
   const largColuna = BLOCO.largNumero + alts * BLOCO.passoAlt;
   const largCols = colunas * largColuna + (colunas - 1) * BLOCO.gapColunas;
