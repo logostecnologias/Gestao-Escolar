@@ -6,17 +6,32 @@
  *
  * Analisa ~8 quadros por segundo numa versão reduzida do vídeo; quando os 4
  * marcadores ficam parados por alguns quadros seguidos, captura o quadro em
- * resolução cheia e lê as bolinhas. Se a câmera não abrir (permissão negada,
+ * resolução cheia e lê as bolinhas — DUAS vezes seguidas: a leitura só sai
+ * "confirmada" se as duas forem idênticas. Depois de entregar uma leitura, a
+ * câmera fica travada até aquela folha sair do quadro (ou ser trocada), para
+ * a mesma folha nunca contar duas vezes. Se a câmera não abrir (permissão negada,
  * navegador antigo), sobra o botão de tirar/enviar foto — no iPhone ele abre
  * a câmera nativa.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encontrarFolha, lerCartao, moldesDaProva, paraCinza, type Ponto, type ResultadoLeitura } from "@/lib/prova/omr";
+import { leiturasIguais } from "@/lib/prova/automatico";
 
 const MAX_DETECCAO = 720;
 const MAX_LEITURA = 1600;
 const QUADROS_ESTAVEIS = 3;
 const INTERVALO_MS = 120;
+/** Leituras seguidas sem duas iguais: desiste e entrega sem confirmar. */
+const MAX_TENTATIVAS = 5;
+/** Quadros sem folha para considerar que ela saiu do quadro. */
+const QUADROS_AUSENTE = 2;
+/** Deslocamento (fração do maior lado da imagem) que conta como troca de folha. */
+const MOVIMENTO_TROCA = 0.08;
+
+export interface AvisoScanner {
+  texto: string;
+  tipo: "ok" | "info";
+}
 
 function cinzaDe(fonte: CanvasImageSource, w: number, h: number, max: number, canvas: HTMLCanvasElement) {
   const esc = Math.min(1, max / Math.max(w, h));
@@ -34,11 +49,18 @@ export function Scanner({
   numAlternativas,
   pausado,
   onLido,
+  aviso,
+  rearmar = 0,
 }: {
   numQuestoes: number;
   numAlternativas: number;
   pausado: boolean;
-  onLido: (r: ResultadoLeitura) => void;
+  /** `confirmada`: duas leituras seguidas deram exatamente o mesmo resultado */
+  onLido: (r: ResultadoLeitura, confirmada: boolean) => void;
+  /** selo por cima do vídeo (ex.: "✓ Ana — 8,5") */
+  aviso?: AvisoScanner | null;
+  /** mudar este número destrava a câmera para ler de novo a folha que está no quadro */
+  rearmar?: number;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -46,6 +68,12 @@ export function Scanner({
   const estaveisRef = useRef(0);
   const ultimoRef = useRef<Ponto[] | null>(null);
   const pausadoRef = useRef(pausado);
+  // leitura dupla: a 1ª leitura fica aqui esperando a 2ª igual
+  const candidatoRef = useRef<ResultadoLeitura | null>(null);
+  const tentativasRef = useRef(0);
+  // trava: depois de entregar, só lê de novo quando a folha sai/troca
+  const travadoRef = useRef<Ponto[] | null>(null);
+  const ausentesRef = useRef(0);
   const onLidoRef = useRef(onLido);
   const [estado, setEstado] = useState<"abrindo" | "ao-vivo" | "sem-camera">("abrindo");
   const [dica, setDica] = useState("Enquadre o gabarito com os 4 quadrados pretos aparecendo.");
@@ -53,6 +81,15 @@ export function Scanner({
 
   pausadoRef.current = pausado;
   onLidoRef.current = onLido;
+
+  useEffect(() => {
+    if (rearmar) {
+      travadoRef.current = null;
+      candidatoRef.current = null;
+      tentativasRef.current = 0;
+      estaveisRef.current = 0;
+    }
+  }, [rearmar]);
 
   const trabalho = useCallback(() => {
     if (!trabalhoRef.current) trabalhoRef.current = document.createElement("canvas");
@@ -122,38 +159,73 @@ export function Scanner({
     let timer: ReturnType<typeof setTimeout>;
     const moldes = moldesDaProva(numQuestoes, numAlternativas);
 
+    const entregar = (r: ResultadoLeitura, confirmada: boolean, cantos: Ponto[]) => {
+      travadoRef.current = cantos;
+      candidatoRef.current = null;
+      tentativasRef.current = 0;
+      estaveisRef.current = 0;
+      desenhar(null, 1, "#2f9e62");
+      try {
+        navigator.vibrate?.(60);
+      } catch {
+        /* iPhone não vibra pelo navegador */
+      }
+      onLidoRef.current(r, confirmada);
+    };
+
     const passo = () => {
       if (parar) return;
       const v = videoRef.current;
       if (!pausadoRef.current && v && v.readyState >= 2 && v.videoWidth) {
         const { img, esc } = cinzaDe(v, v.videoWidth, v.videoHeight, MAX_DETECCAO, trabalho());
         const folha = encontrarFolha(img, moldes);
+        const lado = Math.max(img.largura, img.altura);
         if (!folha) {
           estaveisRef.current = 0;
           ultimoRef.current = null;
+          candidatoRef.current = null;
+          tentativasRef.current = 0;
+          ausentesRef.current++;
+          if (travadoRef.current && ausentesRef.current >= QUADROS_AUSENTE) travadoRef.current = null;
           desenhar(null, esc, "#ffd43b");
-          setDica("Enquadre o gabarito com os 4 quadrados pretos aparecendo.");
+          setDica(travadoRef.current ? "Pode passar o próximo." : "Enquadre o gabarito com os 4 quadrados pretos aparecendo.");
         } else {
+          ausentesRef.current = 0;
+          const trava = travadoRef.current;
+          // folha mexeu bastante desde a última leitura: é outra folha (ou foi reposicionada)
+          if (trava && folha.cantos.some((p, i) => Math.hypot(p.x - trava[i].x, p.y - trava[i].y) > lado * MOVIMENTO_TROCA)) {
+            travadoRef.current = null;
+          }
           const ant = ultimoRef.current;
-          const lim = Math.max(img.largura, img.altura) * 0.02;
-          const parado = ant && folha.cantos.every((p, i) => Math.hypot(p.x - ant[i].x, p.y - ant[i].y) < lim);
+          const parado = !!ant && folha.cantos.every((p, i) => Math.hypot(p.x - ant[i].x, p.y - ant[i].y) < lado * 0.02);
+          if (!parado) {
+            candidatoRef.current = null;
+            tentativasRef.current = 0;
+          }
           estaveisRef.current = parado ? estaveisRef.current + 1 : 1;
           ultimoRef.current = folha.cantos;
-          desenhar(folha.cantos, esc, "#2f9e62");
-          setDica("Segure firme…");
 
-          if (estaveisRef.current >= QUADROS_ESTAVEIS) {
-            estaveisRef.current = 0;
-            const cheio = cinzaDe(v, v.videoWidth, v.videoHeight, MAX_LEITURA, trabalho());
-            const r = lerCartao(cheio.img, numQuestoes, numAlternativas);
-            if (r) {
-              desenhar(null, 1, "#2f9e62");
-              try {
-                navigator.vibrate?.(60);
-              } catch {
-                /* iPhone não vibra pelo navegador */
+          if (travadoRef.current) {
+            // ainda é a folha que acabou de ser lida
+            desenhar(folha.cantos, esc, "#a9c2bc");
+            setDica("Lido. Tire esta folha e passe a próxima.");
+          } else {
+            desenhar(folha.cantos, esc, "#2f9e62");
+            setDica("Segure firme…");
+            if (estaveisRef.current >= QUADROS_ESTAVEIS) {
+              const cheio = cinzaDe(v, v.videoWidth, v.videoHeight, MAX_LEITURA, trabalho());
+              const r = lerCartao(cheio.img, numQuestoes, numAlternativas);
+              if (r) {
+                const cand = candidatoRef.current;
+                tentativasRef.current++;
+                if (cand && leiturasIguais(cand, r)) {
+                  entregar(r, true, folha.cantos);
+                } else if (tentativasRef.current >= MAX_TENTATIVAS) {
+                  entregar(r, false, folha.cantos);
+                } else {
+                  candidatoRef.current = r;
+                }
               }
-              onLidoRef.current(r);
             }
           }
         }
@@ -177,7 +249,8 @@ export function Scanner({
       const { img } = cinzaDe(bmp, bmp.width, bmp.height, MAX_LEITURA, trabalho());
       bmp.close?.();
       const r = lerCartao(img, numQuestoes, numAlternativas);
-      if (r) onLidoRef.current(r);
+      // foto avulsa: uma leitura só — nunca conta como confirmada
+      if (r) onLidoRef.current(r, false);
       else setDica("Não achei o gabarito nessa foto. Fotografe de cima, com os 4 quadrados pretos aparecendo.");
     } catch {
       setDica("Não consegui abrir essa imagem.");
@@ -204,6 +277,11 @@ export function Scanner({
           </div>
         )}
         {pausado && estado === "ao-vivo" && <div className="scanner-pausa" />}
+        {aviso && (
+          <div className="scanner-selo" data-tipo={aviso.tipo} role="status">
+            {aviso.texto}
+          </div>
+        )}
       </div>
 
       <p className="scanner-dica" aria-live="polite">

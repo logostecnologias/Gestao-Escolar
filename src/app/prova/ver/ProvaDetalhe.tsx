@@ -10,7 +10,8 @@ import { Topo } from "@/components/Topo";
 import { Icone } from "@/components/Icone";
 import { FolhaResposta } from "@/components/prova/FolhaResposta";
 import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
-import { Scanner } from "@/components/prova/Scanner";
+import { Scanner, type AvisoScanner } from "@/components/prova/Scanner";
+import { decidir } from "@/lib/prova/automatico";
 import { ProvaPdf } from "@/components/prova/ProvaPdf";
 import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
 import { AnaliseQuestoes, DistribuicaoNotas } from "@/components/prova/AnaliseQuestoes";
@@ -63,6 +64,12 @@ export default function ProvaDetalhe() {
   // correção
   const [leitura, setLeitura] = useState<Leitura | null>(null);
   const [salvandoLeitura, setSalvandoLeitura] = useState(false);
+  // correção automática: salva sozinho quando a leitura não deixa dúvida
+  const [automatico, setAutomatico] = useState(true);
+  const [salvandoAuto, setSalvandoAuto] = useState(false);
+  const [selo, setSelo] = useState<AvisoScanner | null>(null);
+  const [ultimoSalvo, setUltimoSalvo] = useState<{ numero: number; nome: string; nota: number; respostas: string[] } | null>(null);
+  const [rearmar, setRearmar] = useState(0);
 
   // notas
   const [aberto, setAberto] = useState<number | null>(null);
@@ -103,6 +110,35 @@ export default function ProvaDetalhe() {
       window.removeEventListener("afterprint", fim);
     };
   }, [paraImprimir]);
+
+  // preferência do modo automático (por aparelho)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("sieg.correcaoAutomatica") === "0") setAutomatico(false);
+    } catch {
+      /* sem armazenamento: fica o padrão (ligado) */
+    }
+  }, []);
+  function trocarAutomatico(v: boolean) {
+    setAutomatico(v);
+    try {
+      localStorage.setItem("sieg.correcaoAutomatica", v ? "1" : "0");
+    } catch {
+      /* ignora */
+    }
+  }
+
+  // selo da câmera e "desfazer" somem sozinhos
+  useEffect(() => {
+    if (!selo) return;
+    const t = setTimeout(() => setSelo(null), 2600);
+    return () => clearTimeout(t);
+  }, [selo]);
+  useEffect(() => {
+    if (!ultimoSalvo) return;
+    const t = setTimeout(() => setUltimoSalvo(null), 10000);
+    return () => clearTimeout(t);
+  }, [ultimoSalvo]);
 
   // aviso some sozinho
   useEffect(() => {
@@ -161,19 +197,92 @@ export default function ProvaDetalhe() {
   }
 
   // ---------------- correção ----------------
-  function cartaoLido(r: ResultadoLeitura) {
+  function cartaoLido(r: ResultadoLeitura, confirmada = false) {
     if (!prova) return;
+    const codigo = codigoDaProva(prova.id);
+
+    // automático só com lista de alunos (sem lista, o professor digita o nome)
+    if (automatico && prova.alunos.length > 0) {
+      const numeroOk = r.paridadeOk && prova.alunos.some((a) => a.numero === r.numero);
+      const d = decidir({
+        leitura: r,
+        confirmada,
+        numerosDaLista: prova.alunos.map((a) => a.numero),
+        codigoDaProva: codigo,
+        jaSalvas: numeroOk ? porNumero.get(r.numero)?.respostas : undefined,
+      });
+      if (d.acao === "ignorar") {
+        const nome = prova.alunos.find((a) => a.numero === r.numero)?.nome ?? "";
+        setSelo({ tipo: "info", texto: `Já corrigido: ${primeiroNome(nome)}` });
+        return;
+      }
+      if (d.acao === "salvar") {
+        salvarAutomatico(r.numero, r.respostas);
+        return;
+      }
+      // gabarito de outra prova: não sugere aluno nenhum (o professor escolhe, se for o caso)
+      const sugerido = numeroOk && r.codProva === codigo ? r.numero : 0;
+      setLeitura({ numero: sugerido, nome: "", respostas: r.respostas, avisos: d.motivos });
+      return;
+    }
+
+    // modo manual: sempre abre o painel para conferir
     const avisos: string[] = [];
     let numero = r.numero;
     if (!r.paridadeOk) {
       numero = 0;
       avisos.push("Não consegui ler o número do cartão — escolha o aluno.");
-    } else if (r.codProva !== codigoDaProva(prova.id)) {
+    } else if (r.codProva !== codigo) {
       avisos.push("Atenção: este cartão parece ser de outra prova.");
     }
     if (numero && !prova.alunos.some((a) => a.numero === numero)) numero = 0;
     if (numero && porNumero.has(numero)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
     setLeitura({ numero, nome: "", respostas: r.respostas, avisos });
+  }
+
+  /** Salva sem perguntar (só chega aqui leitura confirmada e sem nenhuma dúvida). */
+  async function salvarAutomatico(numero: number, lidas: string[]) {
+    if (!prova) return;
+    const nome = prova.alunos.find((a) => a.numero === numero)?.nome ?? "";
+    setSalvandoAuto(true);
+    setErro("");
+    try {
+      await pedir(`/api/provas/${prova.id}/respostas`, "PUT", { numero, nome, respostas: lidas });
+      const nova: RespostaAluno = { numero, nome, respostas: lidas, lidoEm: new Date().toISOString() };
+      setRespostas((rs) => [...rs.filter((x) => x.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
+      const c = corrigir(gab, lidas, valorNum);
+      setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}` });
+      setUltimoSalvo({ numero, nome, nota: c.nota, respostas: lidas });
+    } catch (e) {
+      if (e instanceof SemSessao) {
+        router.replace("/");
+        return;
+      }
+      // não salvou: abre o painel com a leitura, para não perder nada
+      setErro(e instanceof Error ? e.message : "Não consegui salvar.");
+      setLeitura({ numero, nome: "", respostas: lidas, avisos: ["Não consegui salvar sozinho. Confira e toque em Salvar."] });
+    } finally {
+      setSalvandoAuto(false);
+    }
+  }
+
+  /** Desfaz o último salvamento automático e abre a leitura para corrigir à mão. */
+  async function desfazerUltimo() {
+    if (!prova || !ultimoSalvo) return;
+    const u = ultimoSalvo;
+    setUltimoSalvo(null);
+    try {
+      await pedir(`/api/provas/${prova.id}/respostas?numero=${u.numero}`, "DELETE");
+      setRespostas((rs) => rs.filter((x) => x.numero !== u.numero));
+      setLeitura({
+        numero: u.numero,
+        nome: "",
+        respostas: u.respostas,
+        avisos: ["Correção desfeita. Ajuste as respostas e salve, ou toque em Ler de novo."],
+      });
+    } catch (e) {
+      tratar(e);
+    }
   }
 
   function proximoAvulso(): number {
@@ -201,7 +310,8 @@ export default function ProvaDetalhe() {
       const nova: RespostaAluno = { numero, nome, respostas: leitura.respostas, lidoEm: new Date().toISOString() };
       setRespostas((rs) => [...rs.filter((r) => r.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
       const c = corrigir(gab, leitura.respostas, valorNum);
-      setAviso(`${nome.split(" ")[0]}: ${formatarNota(c.nota)} (${c.acertos}/${c.validas})`);
+      setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}` });
+      setUltimoSalvo(null);
       setLeitura(null);
     } catch (e) {
       tratar(e);
@@ -503,12 +613,48 @@ export default function ProvaDetalhe() {
             )}
             {erro && <div className="alerta alerta-erro">{erro}</div>}
 
+            {totalAlunos > 0 && (
+              <label className="opcao-check opcao-auto">
+                <input type="checkbox" checked={automatico} onChange={(e) => trocarAutomatico(e.target.checked)} />
+                <span>
+                  <b>Salvar sozinho</b>
+                  <small>
+                    {automatico
+                      ? "Só passe as provas na frente da câmera. Ela para e pergunta quando tiver dúvida."
+                      : "Desligado: cada gabarito lido abre para você conferir e salvar."}
+                  </small>
+                </span>
+              </label>
+            )}
+
+            {totalAlunos > 0 && respostas.length >= totalAlunos && prova.alunos.every((a) => porNumero.has(a.numero)) && (
+              <div className="alerta alerta-ok" role="status">
+                <b>Todos os {totalAlunos} alunos corrigidos.</b>{" "}
+                <button className="link-acao" onClick={() => trocarAba("analise")}>
+                  Ver a análise
+                </button>
+              </div>
+            )}
+
             <Scanner
               numQuestoes={prova.numQuestoes}
               numAlternativas={prova.numAlternativas}
-              pausado={!!leitura}
+              pausado={!!leitura || salvandoAuto}
               onLido={cartaoLido}
+              aviso={salvandoAuto ? { tipo: "info", texto: "Salvando…" } : selo}
+              rearmar={rearmar}
             />
+
+            {ultimoSalvo && !leitura && (
+              <div className="ultimo-salvo" role="status">
+                <span>
+                  <b>{ultimoSalvo.nome}</b> · nota {formatarNota(ultimoSalvo.nota)}
+                </span>
+                <button className="link-acao" onClick={desfazerUltimo}>
+                  Desfazer
+                </button>
+              </div>
+            )}
 
             {leitura && (
               <PainelLeitura
@@ -523,6 +669,7 @@ export default function ProvaDetalhe() {
                 onDescartar={() => {
                   setLeitura(null);
                   setErro("");
+                  setRearmar((n) => n + 1);
                 }}
               />
             )}
@@ -709,6 +856,10 @@ export default function ProvaDetalhe() {
       )}
     </>
   );
+}
+
+function primeiroNome(nome: string): string {
+  return nome.trim().split(/\s+/)[0] || "Aluno";
 }
 
 /** Painel que sobe por cima da câmera com o cartão lido, para conferir e salvar. */

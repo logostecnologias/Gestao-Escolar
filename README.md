@@ -78,8 +78,18 @@ data, e só dias com aula geram chamada.
      arquivo final (40 alunos não viram 40× o tamanho).
    - **Cartão separado:** um cartão A4 por aluno e/ou em branco. SVG em
      milímetros ([FolhaResposta.tsx](src/components/prova/FolhaResposta.tsx)).
-4. **Corrigir**: a câmera reconhece o cartão sozinha; o professor confere as
-   marcações, corrige uma leitura duvidosa com um toque e salva.
+4. **Corrigir**: a câmera fica aberta e o professor só vai passando as
+   provas. Com **"Salvar sozinho"** (padrão, guardado por aparelho), cada
+   gabarito é salvo sem toque nenhum — selo "✓ Ana — 8,5" na câmera e
+   "Desfazer" por 10 s. A regra está em [automatico.ts](src/lib/prova/automatico.ts):
+   só salva sozinho se a câmera leu **duas vezes seguidas com resultado
+   idêntico**, o código do aluno passou na paridade, é desta prova e da
+   lista, toda questão tem uma letra só com marca firme (confiança ≥ 0,35) e
+   o aluno ainda não tinha sido corrigido. Mesma folha de novo, igual: não
+   faz nada. Qualquer dúvida abre o painel para o professor conferir (de
+   outra prova, nenhum aluno vem sugerido). Depois de cada leitura a câmera
+   trava até a folha sair do quadro ou ser trocada (mexer > 8%), para nunca
+   contar a mesma folha duas vezes. Desligado, todo gabarito abre o painel.
 5. **Notas**: média, maior/menor, acerto por questão e "Copiar notas" (cola
    direto numa planilha).
 6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o bimestre e em
