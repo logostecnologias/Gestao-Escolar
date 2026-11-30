@@ -13,6 +13,9 @@ import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
 import { Scanner } from "@/components/prova/Scanner";
 import { ProvaPdf } from "@/components/prova/ProvaPdf";
 import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
+import { AnaliseQuestoes, DistribuicaoNotas } from "@/components/prova/AnaliseQuestoes";
+import { MEDIA_ESCOLA, abaixoDaMedia, gerarCsv, mediaDaProva, nomeArquivo, planilhaDaProva, resumirNotas } from "@/lib/prova/relatorio";
+import { baixarTexto } from "@/lib/prova/baixar";
 
 type Aba = "gabarito" | "cartoes" | "corrigir" | "notas";
 const ABAS: { chave: Aba; rotulo: string }[] = [
@@ -233,22 +236,25 @@ export default function ProvaDetalhe() {
     }
   }
 
-  const estatisticas = useMemo(() => {
-    if (!prova) return null;
-    const notas = respostas.map((r) => corrigir(gab, r.respostas, valorNum).nota);
-    const media = notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length : 0;
-    const porQuestao = gab.map((g, q) => {
-      if (!g || !respostas.length) return null;
-      const acertos = respostas.filter((r) => corrigir(gab, r.respostas, valorNum).porQuestao[q]).length;
-      return Math.round((acertos / respostas.length) * 100);
-    });
-    return {
-      media,
-      maior: notas.length ? Math.max(...notas) : 0,
-      menor: notas.length ? Math.min(...notas) : 0,
-      porQuestao,
-    };
-  }, [prova, respostas, gab, valorNum]);
+  const notasDaTurma = useMemo(() => respostas.map((r) => corrigir(gab, r.respostas, valorNum).nota), [respostas, gab, valorNum]);
+  const estatisticas = useMemo(() => (prova ? resumirNotas(notasDaTurma, valorNum) : null), [prova, notasDaTurma, valorNum]);
+  /** nº do cartão → nome (lista da prova + avulsos) */
+  const nomes = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const r of respostas) m.set(r.numero, r.nome);
+    for (const a of prova?.alunos ?? []) m.set(a.numero, a.nome);
+    return m;
+  }, [prova, respostas]);
+
+  function exportarPlanilha() {
+    if (!prova) return;
+    try {
+      const csv = gerarCsv(planilhaDaProva(prova, gab, valorNum, respostas));
+      baixarTexto(`${nomeArquivo(`${prova.titulo} - ${nomeTurma}`)}.csv`, csv);
+    } catch {
+      setErro("Não consegui gerar a planilha. Tente de novo.");
+    }
+  }
 
   async function copiarNotas() {
     if (!prova) return;
@@ -495,7 +501,7 @@ export default function ProvaDetalhe() {
         )}
 
         {/* ======================= NOTAS ======================= */}
-        {aba === "notas" && estatisticas && (
+        {aba === "notas" && (
           <div className="conteudo">
             <div className="cabeca-secao">
               <div>
@@ -509,6 +515,9 @@ export default function ProvaDetalhe() {
                   <button className="btn btn-fantasma btn-auto" onClick={copiarNotas}>
                     <Icone nome="copiar" tamanho={20} />
                     Copiar notas
+                  </button>
+                  <button className="btn btn-fantasma btn-auto" onClick={exportarPlanilha}>
+                    Baixar planilha
                   </button>
                   {totalAlunos > 0 && (
                     <button className="btn btn-auto" onClick={() => setEnviarGeduc(true)}>
@@ -537,7 +546,7 @@ export default function ProvaDetalhe() {
               </div>
             )}
 
-            {respostas.length === 0 ? (
+            {respostas.length === 0 || !estatisticas ? (
               <div className="vazio">
                 <span className="vazio-icone">
                   <Icone nome="camera" tamanho={34} />
@@ -560,15 +569,18 @@ export default function ProvaDetalhe() {
                   </div>
                   <div className="num-prova">
                     <b>{formatarNota(Math.round(estatisticas.media * 10) / 10)}</b>
-                    <span>média</span>
+                    <span>média da turma</span>
+                  </div>
+                  <div className="num-prova" data-alerta={estatisticas.abaixo > 0 || undefined}>
+                    <b>{estatisticas.abaixo}</b>
+                    <span>abaixo de {formatarNota(mediaDaProva(valorNum))}{valorNum !== 10 ? ` (${formatarNota(MEDIA_ESCOLA)} em 10)` : ""}</span>
                   </div>
                   <div className="num-prova">
-                    <b>{formatarNota(estatisticas.maior)}</b>
-                    <span>maior</span>
-                  </div>
-                  <div className="num-prova">
-                    <b>{formatarNota(estatisticas.menor)}</b>
-                    <span>menor</span>
+                    <b>
+                      {formatarNota(estatisticas.maior)}
+                      <small> · {formatarNota(estatisticas.menor)}</small>
+                    </b>
+                    <span>maior · menor</span>
                   </div>
                 </div>
 
@@ -600,7 +612,7 @@ export default function ProvaDetalhe() {
                               <span className="acertos">
                                 {c.acertos}/{c.validas}
                               </span>
-                              <span className="nota" data-baixa={c.nota < valorNum * 0.6 || undefined}>
+                              <span className="nota" data-baixa={abaixoDaMedia(c.nota, valorNum) || undefined}>
                                 {formatarNota(c.nota)}
                               </span>
                             </>
@@ -634,28 +646,14 @@ export default function ProvaDetalhe() {
                   })}
                 </div>
 
-                {estatisticas.porQuestao.some((p) => p !== null) && (
-                  <section className="cartao acerto-questoes">
-                    <h2>Acerto por questão</h2>
-                    <p className="nota-rodape" style={{ marginTop: 4 }}>
-                      Em vermelho, as que menos da metade da turma acertou — bom ponto para revisar.
-                    </p>
-                    <div className="barras-questoes">
-                      {estatisticas.porQuestao.map((p, q) =>
-                        p === null ? null : (
-                          <div className="barra-questao" key={q} data-baixa={p < 50 || undefined}>
-                            <span className="q">{q + 1}</span>
-                            <span className="trilho">
-                              <span style={{ width: `${p}%` }} />
-                            </span>
-                            <span className="pct">{p}%</span>
-                            <span className="resp">{gab[q] === "*" ? "anul." : gab[q]}</span>
-                          </div>
-                        ),
-                      )}
-                    </div>
-                  </section>
-                )}
+                <DistribuicaoNotas notas={notasDaTurma} valor={valorNum} />
+                <AnaliseQuestoes
+                  gabarito={gab}
+                  numAlternativas={prova.numAlternativas}
+                  valor={valorNum}
+                  respostas={respostas}
+                  nomes={nomes}
+                />
               </>
             )}
           </div>

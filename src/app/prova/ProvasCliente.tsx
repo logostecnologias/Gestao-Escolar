@@ -280,10 +280,17 @@ export default function ProvasCliente() {
             <h1 className="secao-titulo">Provas</h1>
             <p className="secao-sub">Gabarito, cartões-resposta e correção pela câmera.</p>
           </div>
-          <button className="btn btn-ocre btn-auto" onClick={abrirNova}>
-            <Icone nome="mais" tamanho={20} traco={2.2} />
-            Nova prova
-          </button>
+          <div className="acoes-notas">
+            {provas && provas.length > 0 && (
+              <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/boletim?${sufixo}`)}>
+                Boletim da turma
+              </button>
+            )}
+            <button className="btn btn-ocre btn-auto" onClick={abrirNova}>
+              <Icone nome="mais" tamanho={20} traco={2.2} />
+              Nova prova
+            </button>
+          </div>
         </div>
 
         {erro && <div className="alerta alerta-erro">{erro}</div>}

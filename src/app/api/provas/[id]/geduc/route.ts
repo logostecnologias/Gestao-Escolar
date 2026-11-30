@@ -4,16 +4,16 @@ import { ErroGeduc } from "@/lib/geduc/tipos";
 import { bimestresDeNotas, carregarNotas, salvarNotas } from "@/lib/geduc/notas";
 import { buscarProva, listarRespostas } from "@/lib/prova/banco";
 import { corrigir } from "@/lib/prova/tipos";
+import { bimestreDaData } from "@/lib/prova/relatorio";
 
 export const runtime = "nodejs";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** Bimestre provável pela data (fev–abr 1º, mai–jul 2º, ago–set 3º, out–dez 4º). */
+/** Bimestre provável pela data (a mesma regra do boletim). */
 function bimestrePelaData(iso: string | null, ids: string[]): string {
-  const mes = Number((iso ?? new Date().toISOString()).slice(5, 7));
-  const i = mes <= 4 ? 0 : mes <= 7 ? 1 : mes <= 9 ? 2 : 3;
-  return ids[Math.min(i, ids.length - 1)] ?? "";
+  const b = bimestreDaData(iso ?? new Date().toISOString()) ?? 1;
+  return ids[Math.min(b - 1, ids.length - 1)] ?? "";
 }
 
 /**

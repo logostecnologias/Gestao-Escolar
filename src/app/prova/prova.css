@@ -1297,3 +1297,378 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ============ relatórios da prova (aba Notas) ============ */
+.num-prova[data-alerta] b {
+  color: #b23a28;
+}
+.relatorio-bloco {
+  margin-bottom: 18px;
+}
+.relatorio-bloco h2 {
+  font-size: 20px;
+}
+.relatorio-cabeca {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.segmentos-mini {
+  grid-template-columns: repeat(2, auto);
+}
+.segmentos-mini button {
+  padding: 7px 12px;
+  font-size: 13.5px;
+}
+.segmentos-solto {
+  display: flex;
+  flex-wrap: wrap;
+}
+.segmentos-solto button {
+  flex: 1 1 auto;
+  min-width: 58px;
+  padding: 9px 6px;
+  font-size: 14px;
+  display: grid;
+  gap: 2px;
+}
+.segmentos-solto button small {
+  font-family: var(--fonte-corpo);
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.segmentos button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* histograma */
+.histograma {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.hist-coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.hist-n {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--lousa);
+}
+.hist-trilho {
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--papel);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.hist-trilho span {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  background: var(--presente);
+  border-radius: 8px 8px 0 0;
+}
+.hist-coluna[data-abaixo] .hist-trilho span {
+  background: var(--falta);
+}
+.hist-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* análise por questão */
+.lista-questoes {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.questao-analise {
+  border-top: 1px solid var(--linha);
+}
+.questao-topo {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 2px;
+  text-align: left;
+}
+.qa-num {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--papel);
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  color: var(--lousa);
+}
+.qa-corpo {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.qa-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.qa-certa {
+  color: var(--tinta-suave);
+}
+.qa-pct {
+  color: var(--presente);
+}
+.qa-pct[data-baixa] {
+  color: #b23a28;
+}
+.qa-opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 4px 14px;
+}
+.qa-opcao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.qa-letra {
+  flex: none;
+  min-width: 18px;
+  color: var(--tinta-suave);
+}
+.qa-opcao[data-vazia] .qa-letra {
+  min-width: 42px;
+  font-weight: 500;
+}
+.qa-barra {
+  flex: 1;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--papel);
+  overflow: hidden;
+}
+.qa-barra span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #b9c2bf;
+}
+.qa-opcao[data-certa] .qa-letra {
+  color: var(--presente);
+}
+.qa-opcao[data-certa] .qa-barra span {
+  background: var(--presente);
+}
+.qa-opcao[data-confunde] .qa-letra {
+  color: #b23a28;
+}
+.qa-opcao[data-confunde] .qa-barra span {
+  background: var(--falta);
+}
+.qa-n {
+  flex: none;
+  min-width: 18px;
+  text-align: right;
+  color: var(--tinta);
+}
+.qa-alertas {
+  display: grid;
+  gap: 4px;
+}
+.qa-alerta {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--ocre-claro);
+  color: #7a5b00;
+}
+.qa-alerta[data-tipo="dificil"] {
+  background: var(--falta-claro);
+  color: #b23a28;
+}
+.questao-quem {
+  padding: 0 2px 14px 42px;
+  display: grid;
+  gap: 8px;
+}
+.quem-grupo {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.quem-grupo b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+.quem-grupo[data-certa] b {
+  color: var(--presente);
+}
+
+/* ============ boletim da turma ============ */
+.boletim-rolagem {
+  overflow-x: auto;
+  background: var(--cartao);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  margin-bottom: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.boletim-rolagem:focus-visible {
+  outline: 3px solid var(--ocre);
+  outline-offset: 2px;
+}
+.boletim {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14px;
+}
+.boletim th,
+.boletim td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--linha);
+  text-align: center;
+  vertical-align: middle;
+}
+.boletim tbody tr:last-child th,
+.boletim tbody tr:last-child td {
+  border-bottom: 2px solid var(--linha);
+}
+.boletim tfoot th,
+.boletim tfoot td {
+  border-bottom: none;
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.boletim .b-aluno {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--cartao);
+  text-align: left;
+  font-weight: 600;
+  min-width: 150px;
+  max-width: 230px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  box-shadow: 1px 0 0 var(--linha);
+}
+.boletim thead th {
+  font-size: 12.5px;
+  vertical-align: bottom;
+}
+.boletim .b-prova {
+  min-width: 104px;
+  max-width: 150px;
+}
+.b-titulo {
+  display: block;
+  width: 100%;
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--lousa);
+  text-decoration: underline;
+  text-decoration-color: var(--linha);
+  text-underline-offset: 3px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.b-meta {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--tinta-suave);
+  margin-top: 2px;
+}
+.boletim .tag {
+  margin-top: 4px;
+  font-size: 9.5px;
+}
+.boletim td {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  color: var(--presente);
+}
+.boletim td[data-baixa] {
+  color: #b23a28;
+}
+.boletim td.b-vazia,
+.boletim td.b-fora {
+  color: #9aa39f;
+  font-weight: 500;
+}
+.boletim .b-media {
+  background: var(--papel);
+  min-width: 70px;
+}
+.boletim td.b-media {
+  font-size: 16px;
+}
+.b-faltas {
+  display: block;
+  font-family: var(--fonte-corpo);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+@media (max-width: 520px) {
+  .boletim .b-aluno {
+    min-width: 120px;
+    max-width: 150px;
+    font-size: 13px;
+  }
+  .histograma {
+    gap: 4px;
+  }
+  .hist-rotulo {
+    font-size: 10.5px;
+  }
+  .questao-quem {
+    padding-left: 2px;
+  }
+}
+
+.cabeca-secao > .acoes-notas {
+  margin-bottom: 20px;
+}
+.legenda-boletim {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.legenda-boletim b {
+  display: inline-block;
+  min-width: 14px;
+  color: var(--tinta);
+}

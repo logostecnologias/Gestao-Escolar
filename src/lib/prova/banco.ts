@@ -212,6 +212,59 @@ export async function listarRespostas(provaId: string): Promise<RespostaAluno[]>
   return (data ?? []).map((r) => ({ numero: r.numero, nome: r.nome_aluno, respostas: r.respostas, lidoEm: r.lido_em }));
 }
 
+/** Tamanho da página nas consultas grandes (o Supabase corta em 1000 linhas). */
+const PAGINA = 1000;
+/** Quantas provas por consulta de respostas (mantém a URL curta). */
+const LOTE_PROVAS = 40;
+
+/**
+ * Tudo que o boletim da turma precisa: as provas do professor na turma
+ * (completas) e as respostas de cada uma. Pagina as duas consultas para
+ * nunca perder linha no corte de 1000 do Supabase.
+ */
+export async function carregarBoletim(
+  cpf: string,
+  idTurma: string,
+): Promise<{ provas: Prova[]; respostas: Map<string, RespostaAluno[]> }> {
+  if (!/^\d+$/.test(idTurma)) throw new ErroGeduc("Turma inválida.", "validacao");
+  const db = supabaseAdmin();
+
+  const provas: Prova[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await db
+      .from("provas")
+      .select("*")
+      .eq("cpf", cpf)
+      .eq("id_turma", idTurma)
+      .order("criado_em", { ascending: true })
+      .order("id", { ascending: true })
+      .range(de, de + PAGINA - 1);
+    if (error) falha(error);
+    provas.push(...(data ?? []).map((l) => paraProva(l as LinhaProva)));
+    if (!data || data.length < PAGINA) break;
+  }
+
+  const respostas = new Map<string, RespostaAluno[]>(provas.map((p) => [p.id, []]));
+  for (let i = 0; i < provas.length; i += LOTE_PROVAS) {
+    const ids = provas.slice(i, i + LOTE_PROVAS).map((p) => p.id);
+    for (let de = 0; ; de += PAGINA) {
+      const { data, error } = await db
+        .from("prova_respostas")
+        .select("prova_id, numero, nome_aluno, respostas, lido_em")
+        .in("prova_id", ids)
+        .order("prova_id", { ascending: true })
+        .order("numero", { ascending: true })
+        .range(de, de + PAGINA - 1);
+      if (error) falha(error);
+      for (const r of data ?? []) {
+        respostas.get(r.prova_id)?.push({ numero: r.numero, nome: r.nome_aluno, respostas: r.respostas, lidoEm: r.lido_em });
+      }
+      if (!data || data.length < PAGINA) break;
+    }
+  }
+  return { provas, respostas };
+}
+
 export async function atualizarProva(cpf: string, id: string, b: Record<string, unknown>): Promise<void> {
   const p = await buscarProva(cpf, id);
   const mud: Record<string, unknown> = { atualizado_em: new Date().toISOString() };

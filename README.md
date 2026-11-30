@@ -90,6 +90,25 @@ data, e só dias com aula geram chamada.
    e troca só a coluna escolhida; depois relê para conferir. Aluno sem cartão,
    transferido ou fora do Geduc não vai. O "Fechamento Bimestral" (que leva a
    média ao boletim) continua sendo feito no Geduc.
+7. **Relatórios** (aba Notas): distribuição das notas em 5 faixas, quantos
+   ficaram abaixo da média da escola (**7**, constante `MEDIA_ESCOLA` em
+   [relatorio.ts](src/lib/prova/relatorio.ts)), e a **análise por questão** —
+   quantos marcaram cada letra, a alternativa errada que mais confundiu,
+   quem marcou o quê, e avisos: "mais gente marcou outra letra do que a
+   certa" (gabarito suspeito) e "quem foi melhor na prova errou mais esta"
+   (discriminação negativa: 27% melhores × 27% piores, só com 6+ cartões).
+   "Baixar planilha" gera CSV (`;`, vírgula decimal, BOM) com a resposta de
+   cada questão — abre direto no Excel.
+8. **Boletim da turma** (`/prova/boletim`, botão na lista de provas): todas
+   as provas lado a lado, por aluno, filtrando disciplina e bimestre (o
+   bimestre vem da data da prova — mesma regra do envio ao Geduc). O aluno é
+   o mesmo entre provas pelo id do Geduc; prova sem lista casa pelo nome. A
+   média do aluno é em 10 e conta só as provas que ele fez. As notas são
+   sempre recalculadas do gabarito atual. A busca no Supabase é paginada (o
+   Supabase corta em 1000 linhas).
+
+Os cálculos dos relatórios são puros ([relatorio.ts](src/lib/prova/relatorio.ts))
+— servem ao navegador e ao servidor e dá para testá-los sem tela nem banco.
 
 O leitor óptico ([omr.ts](src/lib/prova/omr.ts)) roda **no navegador**, sem
 OpenCV: limiar adaptativo → manchas quadradas (os 4 marcadores dos cantos +
