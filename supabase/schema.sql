@@ -11,3 +11,54 @@ create table if not exists public.professores (
 -- O acesso é só pelo servidor (chave service_role), então mantemos o RLS
 -- ligado e sem políticas públicas: ninguém lê/escreve direto do navegador.
 alter table public.professores enable row level security;
+
+-- Projetos Supabase novos não dão permissão automática nas tabelas criadas por
+-- SQL: sem isto, o servidor recebe "permission denied for table professores".
+grant select, insert, update on public.professores to service_role;
+
+-- ============================================================
+-- PROVAS (módulo "Provas e Gabaritos")
+-- O professor monta a prova, imprime os cartões-resposta e corrige
+-- pela câmera. Cada prova guarda uma "foto" da lista de alunos no
+-- momento da criação: o nº impresso no cartão aponta para ela.
+-- ============================================================
+create table if not exists public.provas (
+  id               uuid primary key default gen_random_uuid(),
+  cpf              text not null,                 -- dono (professor)
+  id_turma         text not null,
+  nome_turma       text not null default '',
+  id_disciplina    text not null default '',
+  nome_disciplina  text not null default '',
+  titulo           text not null,
+  data_prova       date,
+  num_questoes     int  not null check (num_questoes between 1 and 75),
+  num_alternativas int  not null check (num_alternativas between 2 and 5),
+  -- uma posição por questão: 'A'..'E', '' (sem resposta definida) ou '*' (anulada)
+  gabarito         text[] not null,
+  valor            numeric(6,2) not null default 10,
+  -- [{ "numero": 1, "idAluno": "123", "nome": "FULANO" }, ...]
+  alunos           jsonb not null default '[]'::jsonb,
+  criado_em        timestamptz not null default now(),
+  atualizado_em    timestamptz not null default now()
+);
+create index if not exists provas_dono_turma on public.provas (cpf, id_turma, criado_em desc);
+alter table public.provas enable row level security;
+
+-- Respostas lidas de cada cartão (uma linha por aluno da prova).
+create table if not exists public.prova_respostas (
+  prova_id   uuid not null references public.provas(id) on delete cascade,
+  numero     int  not null,                       -- nº do aluno no cartão
+  nome_aluno text not null default '',
+  -- uma posição por questão: 'A'..'E', '' (em branco) ou '#' (mais de uma)
+  respostas  text[] not null,
+  lido_em    timestamptz not null default now(),
+  primary key (prova_id, numero)
+);
+alter table public.prova_respostas enable row level security;
+
+-- ============================================================
+-- PERMISSÕES da chave de servidor (service_role / sb_secret_...).
+-- Sem isto o Supabase responde 403 "permission denied" (42501).
+-- ============================================================
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.professores, public.provas, public.prova_respostas to service_role;

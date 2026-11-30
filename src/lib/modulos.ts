@@ -16,7 +16,7 @@ export interface Modulo {
   icone: NomeIcone;
   /** Cor "lápis de cor" do módulo (aba/borda do card). */
   cor: string;
-  /** Classe Geduc que é o ponto de entrada (para construir o módulo). */
+  /** Classe Geduc que é o ponto de entrada (para construir o módulo). Vazio = módulo só nosso. */
   geducClass: string;
   /** Rota do nosso app quando o módulo está pronto. */
   rota: string | null;
@@ -34,6 +34,18 @@ export const MODULOS: Modulo[] = [
     cor: "#1E7A6B",
     geducClass: "PresencaList",
     rota: "/chamada",
+    pronto: true,
+    destaque: true,
+  },
+  {
+    chave: "provas",
+    nome: "Provas e Gabaritos",
+    descricao: "Marque o gabarito, imprima os cartões-resposta e corrija apontando a câmera.",
+    icone: "prova",
+    cor: "#5B4FA3",
+    // módulo nosso (o Geduc não tem correção por cartão-resposta)
+    geducClass: "",
+    rota: "/prova",
     pronto: true,
     destaque: true,
   },

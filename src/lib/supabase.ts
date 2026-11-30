@@ -26,10 +26,12 @@ export function supabaseAdmin() {
  */
 export async function registrarAcesso(cpf: string): Promise<void> {
   const db = supabaseAdmin();
-  await db
+  const { error } = await db
     .from("professores")
     .upsert(
       { cpf, ultimo_acesso: new Date().toISOString() },
       { onConflict: "cpf" },
     );
+  // o supabase-js devolve o erro em vez de lançar: sem isto a falha some calada
+  if (error) throw new Error(`${error.code ?? ""} ${error.message}`.trim());
 }

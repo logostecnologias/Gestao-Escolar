@@ -1,0 +1,788 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { codigoDaProva } from "@/lib/prova/layout";
+import type { ResultadoLeitura } from "@/lib/prova/omr";
+import { corrigir, formatarNota, MULTIPLA, type Prova, type RespostaAluno } from "@/lib/prova/tipos";
+import { SemSessao, isoParaBR, pedir } from "@/lib/prova/http";
+import { Topo } from "@/components/Topo";
+import { Icone } from "@/components/Icone";
+import { FolhaResposta } from "@/components/prova/FolhaResposta";
+import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
+import { Scanner } from "@/components/prova/Scanner";
+
+type Aba = "gabarito" | "cartoes" | "corrigir" | "notas";
+const ABAS: { chave: Aba; rotulo: string }[] = [
+  { chave: "gabarito", rotulo: "Gabarito" },
+  { chave: "cartoes", rotulo: "Cartões" },
+  { chave: "corrigir", rotulo: "Corrigir" },
+  { chave: "notas", rotulo: "Notas" },
+];
+
+/** Cartão lido esperando o professor conferir e salvar. */
+interface Leitura {
+  numero: number; // 0 = ainda não identificado
+  nome: string; // usado quando a prova não tem lista
+  respostas: string[];
+  avisos: string[];
+}
+
+export default function ProvaDetalhe() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
+  const idTurma = params.get("turma") ?? "";
+  const nomeTurma = params.get("nome") ?? "Turma";
+  const sufixo = `turma=${idTurma}&nome=${encodeURIComponent(nomeTurma)}`;
+  const abaInicial = (params.get("aba") as Aba) ?? "gabarito";
+
+  const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.chave === abaInicial) ? abaInicial : "gabarito");
+  const [prova, setProva] = useState<Prova | null>(null);
+  const [respostas, setRespostas] = useState<RespostaAluno[]>([]);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  // gabarito em edição
+  const [gab, setGab] = useState<string[]>([]);
+  const [valor, setValor] = useState("10");
+  const [gabSujo, setGabSujo] = useState(false);
+  const [salvandoGab, setSalvandoGab] = useState(false);
+  const [lendoGab, setLendoGab] = useState(false);
+
+  // cartões
+  const [brancos, setBrancos] = useState("5");
+  const [paraImprimir, setParaImprimir] = useState<{ numero: number; nome?: string }[] | null>(null);
+
+  // correção
+  const [leitura, setLeitura] = useState<Leitura | null>(null);
+  const [salvandoLeitura, setSalvandoLeitura] = useState(false);
+
+  // notas
+  const [aberto, setAberto] = useState<number | null>(null);
+  const [edicao, setEdicao] = useState<string[] | null>(null);
+
+  const tratar = useCallback(
+    (e: unknown) => {
+      if (e instanceof SemSessao) router.replace("/");
+      else setErro(e instanceof Error ? e.message : "Algo deu errado.");
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    if (!id) {
+      router.replace(idTurma ? `/prova?${sufixo}` : "/turmas");
+      return;
+    }
+    pedir<{ prova: Prova; respostas: RespostaAluno[] }>(`/api/provas/${id}`)
+      .then((d) => {
+        setProva(d.prova);
+        setRespostas(d.respostas);
+        setGab(d.prova.gabarito);
+        setValor(formatarNota(d.prova.valor));
+      })
+      .catch(tratar);
+  }, [id, idTurma, sufixo, router, tratar]);
+
+  // impressão: monta as folhas e chama o diálogo do navegador
+  useEffect(() => {
+    if (!paraImprimir) return;
+    const fim = () => setParaImprimir(null);
+    window.addEventListener("afterprint", fim);
+    const t = setTimeout(() => window.print(), 80);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("afterprint", fim);
+    };
+  }, [paraImprimir]);
+
+  // aviso some sozinho
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(""), 3200);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  const valorNum = Number(valor.replace(",", ".")) || prova?.valor || 10;
+  const porNumero = useMemo(() => new Map(respostas.map((r) => [r.numero, r])), [respostas]);
+
+  function trocarAba(a: Aba) {
+    setAba(a);
+    setLeitura(null);
+    setLendoGab(false);
+    setAberto(null);
+    setEdicao(null);
+    const u = new URL(window.location.href);
+    u.searchParams.set("aba", a);
+    window.history.replaceState(null, "", u.toString());
+  }
+
+  // ---------------- gabarito ----------------
+  async function salvarGabarito() {
+    if (!prova) return;
+    setSalvandoGab(true);
+    setErro("");
+    try {
+      await pedir(`/api/provas/${prova.id}`, "PATCH", { gabarito: gab, valor: valorNum });
+      setProva({ ...prova, gabarito: gab, valor: valorNum });
+      setGabSujo(false);
+      setAviso("Gabarito salvo.");
+    } catch (e) {
+      tratar(e);
+    } finally {
+      setSalvandoGab(false);
+    }
+  }
+
+  function gabaritoLido(r: ResultadoLeitura) {
+    setGab(r.respostas.map((x) => (x === MULTIPLA ? "" : x)));
+    setGabSujo(true);
+    setLendoGab(false);
+    const faltam = r.respostas.filter((x) => !x || x === MULTIPLA).length;
+    setAviso(faltam ? `Gabarito lido — confira as ${faltam} questões sem resposta.` : "Gabarito lido. Confira e salve.");
+  }
+
+  async function apagarProva() {
+    if (!prova || !confirm(`Apagar a prova "${prova.titulo}" e todas as correções?`)) return;
+    try {
+      await pedir(`/api/provas/${prova.id}`, "DELETE");
+      router.replace(`/prova?${sufixo}`);
+    } catch (e) {
+      tratar(e);
+    }
+  }
+
+  // ---------------- correção ----------------
+  function cartaoLido(r: ResultadoLeitura) {
+    if (!prova) return;
+    const avisos: string[] = [];
+    let numero = r.numero;
+    if (!r.paridadeOk) {
+      numero = 0;
+      avisos.push("Não consegui ler o número do cartão — escolha o aluno.");
+    } else if (r.codProva !== codigoDaProva(prova.id)) {
+      avisos.push("Atenção: este cartão parece ser de outra prova.");
+    }
+    if (numero && !prova.alunos.some((a) => a.numero === numero)) numero = 0;
+    if (numero && porNumero.has(numero)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
+    setLeitura({ numero, nome: "", respostas: r.respostas, avisos });
+  }
+
+  function proximoAvulso(): number {
+    const avulsos = respostas.map((r) => r.numero).filter((n) => n >= 1000);
+    return avulsos.length ? Math.max(...avulsos) + 1 : 1000;
+  }
+
+  async function salvarLeitura() {
+    if (!prova || !leitura) return;
+    const semLista = prova.alunos.length === 0;
+    if (!semLista && !leitura.numero) {
+      setErro("Escolha de qual aluno é este cartão.");
+      return;
+    }
+    if (semLista && !leitura.nome.trim()) {
+      setErro("Digite o nome do aluno.");
+      return;
+    }
+    const numero = semLista ? proximoAvulso() : leitura.numero;
+    const nome = semLista ? leitura.nome.trim() : prova.alunos.find((a) => a.numero === numero)?.nome ?? "";
+    setSalvandoLeitura(true);
+    setErro("");
+    try {
+      await pedir(`/api/provas/${prova.id}/respostas`, "PUT", { numero, nome, respostas: leitura.respostas });
+      const nova: RespostaAluno = { numero, nome, respostas: leitura.respostas, lidoEm: new Date().toISOString() };
+      setRespostas((rs) => [...rs.filter((r) => r.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
+      const c = corrigir(gab, leitura.respostas, valorNum);
+      setAviso(`${nome.split(" ")[0]}: ${formatarNota(c.nota)} (${c.acertos}/${c.validas})`);
+      setLeitura(null);
+    } catch (e) {
+      tratar(e);
+    } finally {
+      setSalvandoLeitura(false);
+    }
+  }
+
+  // ---------------- notas ----------------
+  async function salvarEdicao(numero: number) {
+    if (!prova || !edicao) return;
+    const r = porNumero.get(numero);
+    if (!r) return;
+    try {
+      await pedir(`/api/provas/${prova.id}/respostas`, "PUT", { numero, nome: r.nome, respostas: edicao });
+      setRespostas((rs) => rs.map((x) => (x.numero === numero ? { ...x, respostas: edicao } : x)));
+      setEdicao(null);
+      setAviso("Respostas atualizadas.");
+    } catch (e) {
+      tratar(e);
+    }
+  }
+
+  async function apagarLeitura(numero: number) {
+    if (!prova || !confirm("Descartar a correção deste aluno?")) return;
+    try {
+      await pedir(`/api/provas/${prova.id}/respostas?numero=${numero}`, "DELETE");
+      setRespostas((rs) => rs.filter((x) => x.numero !== numero));
+      setAberto(null);
+      setEdicao(null);
+    } catch (e) {
+      tratar(e);
+    }
+  }
+
+  const estatisticas = useMemo(() => {
+    if (!prova) return null;
+    const notas = respostas.map((r) => corrigir(gab, r.respostas, valorNum).nota);
+    const media = notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length : 0;
+    const porQuestao = gab.map((g, q) => {
+      if (!g || !respostas.length) return null;
+      const acertos = respostas.filter((r) => corrigir(gab, r.respostas, valorNum).porQuestao[q]).length;
+      return Math.round((acertos / respostas.length) * 100);
+    });
+    return {
+      media,
+      maior: notas.length ? Math.max(...notas) : 0,
+      menor: notas.length ? Math.min(...notas) : 0,
+      porQuestao,
+    };
+  }, [prova, respostas, gab, valorNum]);
+
+  async function copiarNotas() {
+    if (!prova) return;
+    const linhas = ["Nº\tAluno\tAcertos\tNota"];
+    const lista = prova.alunos.length
+      ? prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome }))
+      : respostas.map((r) => ({ numero: r.numero, nome: r.nome }));
+    for (const a of lista) {
+      const r = porNumero.get(a.numero);
+      const c = r ? corrigir(gab, r.respostas, valorNum) : null;
+      linhas.push(`${a.numero < 1000 ? a.numero : ""}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.nota) : ""}`);
+    }
+    try {
+      await navigator.clipboard.writeText(linhas.join("\n"));
+      setAviso("Notas copiadas — cole numa planilha.");
+    } catch {
+      setErro("Não consegui copiar. Tente de novo.");
+    }
+  }
+
+  // =================== RENDER ===================
+
+  const trilhaBase = [
+    { rotulo: "Turmas", href: "/turmas" },
+    { rotulo: nomeTurma, href: `/turma/${idTurma}?nome=${encodeURIComponent(nomeTurma)}` },
+    { rotulo: "Provas", href: `/prova?${sufixo}` },
+  ];
+
+  if (!prova) {
+    return (
+      <div className="tela">
+        <Topo trilha={trilhaBase} />
+        {erro ? (
+          <div className="conteudo conteudo-estreito">
+            <div className="alerta alerta-erro">{erro}</div>
+            <button className="btn btn-fantasma" onClick={() => router.replace(`/prova?${sufixo}`)}>
+              Voltar às provas
+            </button>
+          </div>
+        ) : (
+          <div className="centro">
+            <div className="spinner" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const marcadas = gab.filter(Boolean).length;
+  const gabCompleto = marcadas === prova.numQuestoes;
+  const totalAlunos = prova.alunos.length;
+
+  return (
+    <>
+      <div className="tela nao-imprime">
+        <Topo trilha={[...trilhaBase, { rotulo: prova.titulo }]} />
+
+        <nav className="abas" aria-label="Seções da prova">
+          <div className="abas-dentro">
+            {ABAS.map((a) => (
+              <button key={a.chave} aria-pressed={aba === a.chave} data-ativo={aba === a.chave || undefined} onClick={() => trocarAba(a.chave)}>
+                {a.rotulo}
+                {a.chave === "gabarito" && (gabSujo || !gabCompleto) && <span className="ponto" aria-label="pendente" />}
+                {a.chave === "notas" && respostas.length > 0 && <span className="cont">{respostas.length}</span>}
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        {aviso && (
+          <div className="toast" role="status">
+            {aviso}
+          </div>
+        )}
+
+        {/* ======================= GABARITO ======================= */}
+        {aba === "gabarito" && (
+          <>
+            <div className="conteudo">
+              <div className="cabeca-secao">
+                <div>
+                  <h1 className="secao-titulo">Gabarito</h1>
+                  <p className="secao-sub">
+                    {marcadas} de {prova.numQuestoes} marcadas · toque na letra certa de cada questão
+                  </p>
+                </div>
+                <button className="btn btn-fantasma btn-auto" onClick={() => setLendoGab(true)}>
+                  <Icone nome="camera" tamanho={20} />
+                  Ler de um cartão
+                </button>
+              </div>
+
+              {erro && <div className="alerta alerta-erro">{erro}</div>}
+
+              {lendoGab && (
+                <div className="cartao bloco-scanner">
+                  <p className="nota-rodape" style={{ marginTop: 0 }}>
+                    Pinte um cartão em branco com as respostas certas e aponte a câmera.
+                  </p>
+                  <Scanner
+                    numQuestoes={prova.numQuestoes}
+                    numAlternativas={prova.numAlternativas}
+                    pausado={false}
+                    onLido={gabaritoLido}
+                  />
+                  <button className="btn btn-fantasma" style={{ marginTop: 10 }} onClick={() => setLendoGab(false)}>
+                    Cancelar
+                  </button>
+                </div>
+              )}
+
+              <GradeQuestoes
+                valores={gab}
+                numAlternativas={prova.numAlternativas}
+                modo="gabarito"
+                onMudar={(q, v) => {
+                  setGab((g) => g.map((x, i) => (i === q ? v : x)));
+                  setGabSujo(true);
+                }}
+              />
+
+              <div className="linha-valor">
+                <div className="campo">
+                  <label htmlFor="valor">A prova vale (pontos)</label>
+                  <input
+                    id="valor"
+                    inputMode="decimal"
+                    value={valor}
+                    onChange={(e) => {
+                      setValor(e.target.value);
+                      setGabSujo(true);
+                    }}
+                  />
+                </div>
+                <p className="nota-rodape">
+                  Questão anulada conta como certa para todos. Questão sem letra não entra na nota.
+                </p>
+              </div>
+
+              <button className="btn-perigo" onClick={apagarProva}>
+                Apagar esta prova
+              </button>
+            </div>
+
+            <div className="barra-fixa">
+              <div className="dentro">
+                <button className="btn" onClick={salvarGabarito} disabled={!gabSujo || salvandoGab}>
+                  {salvandoGab ? "Salvando…" : gabSujo ? "Salvar gabarito" : "Gabarito salvo"}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ======================= CARTÕES ======================= */}
+        {aba === "cartoes" && (
+          <div className="conteudo">
+            <h1 className="secao-titulo">Cartões-resposta</h1>
+            <p className="secao-sub">Imprima em A4. Cada cartão sai com um código que o leitor reconhece sozinho.</p>
+
+            <div className="grade-impressao">
+              <div className="opcoes-impressao">
+                {totalAlunos > 0 && (
+                  <div className="cartao opcao-impressao">
+                    <h2>Um por aluno</h2>
+                    <p>
+                      {totalAlunos} cartões, cada um com nome e número. Na correção o aluno é reconhecido pelo código.
+                    </p>
+                    <button className="btn" onClick={() => setParaImprimir(prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome })))}>
+                      <Icone nome="imprimir" tamanho={20} />
+                      Imprimir {totalAlunos} cartões
+                    </button>
+                  </div>
+                )}
+                <div className="cartao opcao-impressao">
+                  <h2>Em branco</h2>
+                  <p>
+                    {totalAlunos > 0
+                      ? "Para aluno novo ou cartão perdido — na correção você escolhe o aluno."
+                      : "O aluno escreve o nome; na correção você digita quem é."}
+                  </p>
+                  <div className="linha-brancos">
+                    <div className="campo">
+                      <label htmlFor="qtd">Quantidade</label>
+                      <input id="qtd" inputMode="numeric" value={brancos} onChange={(e) => setBrancos(e.target.value.replace(/\D/g, ""))} />
+                    </div>
+                    <button
+                      className={totalAlunos > 0 ? "btn btn-fantasma" : "btn"}
+                      disabled={!Number(brancos)}
+                      onClick={() => setParaImprimir(Array.from({ length: Math.min(200, Number(brancos)) }, () => ({ numero: 0 })))}
+                    >
+                      <Icone nome="imprimir" tamanho={20} />
+                      Imprimir
+                    </button>
+                  </div>
+                </div>
+                <p className="nota-rodape">
+                  Dica: imprima em tamanho real (100%) e não dobre o cartão. Preto e branco serve. Os 4 quadrados pretos
+                  dos cantos precisam aparecer.
+                </p>
+              </div>
+
+              <div className="previa-folha" aria-label="Prévia do cartão">
+                <FolhaResposta prova={prova} numero={prova.alunos[0]?.numero ?? 0} nome={prova.alunos[0]?.nome} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================= CORRIGIR ======================= */}
+        {aba === "corrigir" && (
+          <div className="conteudo conteudo-scanner">
+            <div className="cabeca-secao">
+              <div>
+                <h1 className="secao-titulo">Corrigir</h1>
+                <p className="secao-sub">
+                  {totalAlunos > 0
+                    ? `${respostas.length} de ${totalAlunos} corrigidos · aponte a câmera para o cartão`
+                    : `${respostas.length} corrigidos · aponte a câmera para o cartão`}
+                </p>
+              </div>
+            </div>
+
+            {!gabCompleto && (
+              <div className="alerta alerta-info">
+                O gabarito ainda não está completo ({marcadas}/{prova.numQuestoes}). Dá para ler os cartões agora — as notas
+                se ajustam quando você terminar o gabarito.
+              </div>
+            )}
+            {erro && <div className="alerta alerta-erro">{erro}</div>}
+
+            <Scanner
+              numQuestoes={prova.numQuestoes}
+              numAlternativas={prova.numAlternativas}
+              pausado={!!leitura}
+              onLido={cartaoLido}
+            />
+
+            {leitura && (
+              <PainelLeitura
+                prova={prova}
+                gab={gab}
+                valor={valorNum}
+                leitura={leitura}
+                corrigidos={porNumero}
+                salvando={salvandoLeitura}
+                onMudar={setLeitura}
+                onSalvar={salvarLeitura}
+                onDescartar={() => {
+                  setLeitura(null);
+                  setErro("");
+                }}
+              />
+            )}
+          </div>
+        )}
+
+        {/* ======================= NOTAS ======================= */}
+        {aba === "notas" && estatisticas && (
+          <div className="conteudo">
+            <div className="cabeca-secao">
+              <div>
+                <h1 className="secao-titulo">Notas</h1>
+                <p className="secao-sub">
+                  {[prova.nomeDisciplina, isoParaBR(prova.dataProva), `vale ${formatarNota(valorNum)}`].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              {respostas.length > 0 && (
+                <button className="btn btn-fantasma btn-auto" onClick={copiarNotas}>
+                  <Icone nome="copiar" tamanho={20} />
+                  Copiar notas
+                </button>
+              )}
+            </div>
+
+            {erro && <div className="alerta alerta-erro">{erro}</div>}
+            {!gabCompleto && (
+              <div className="alerta alerta-info">
+                Gabarito incompleto ({marcadas}/{prova.numQuestoes}): as notas contam só as questões com resposta definida.
+              </div>
+            )}
+
+            {respostas.length === 0 ? (
+              <div className="vazio">
+                <span className="vazio-icone">
+                  <Icone nome="camera" tamanho={34} />
+                </span>
+                <h2>Nenhum cartão corrigido</h2>
+                <p>Vá em Corrigir e aponte a câmera para os cartões preenchidos.</p>
+                <button className="btn btn-auto" onClick={() => trocarAba("corrigir")}>
+                  Corrigir agora
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="resumo-provas">
+                  <div className="num-prova">
+                    <b>
+                      {respostas.length}
+                      {totalAlunos > 0 && <small>/{totalAlunos}</small>}
+                    </b>
+                    <span>corrigidos</span>
+                  </div>
+                  <div className="num-prova">
+                    <b>{formatarNota(Math.round(estatisticas.media * 10) / 10)}</b>
+                    <span>média</span>
+                  </div>
+                  <div className="num-prova">
+                    <b>{formatarNota(estatisticas.maior)}</b>
+                    <span>maior</span>
+                  </div>
+                  <div className="num-prova">
+                    <b>{formatarNota(estatisticas.menor)}</b>
+                    <span>menor</span>
+                  </div>
+                </div>
+
+                <div className="lista-notas">
+                  {(totalAlunos > 0
+                    ? [
+                        ...prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome })),
+                        ...respostas.filter((r) => !prova.alunos.some((a) => a.numero === r.numero)),
+                      ]
+                    : respostas
+                  ).map((a) => {
+                    const r = porNumero.get(a.numero);
+                    const c = r ? corrigir(gab, r.respostas, valorNum) : null;
+                    const abertoAqui = aberto === a.numero && r;
+                    return (
+                      <div className="linha-nota" key={a.numero} data-aberto={abertoAqui || undefined}>
+                        <button
+                          className="linha-nota-topo"
+                          disabled={!r}
+                          onClick={() => {
+                            setAberto(abertoAqui ? null : a.numero);
+                            setEdicao(null);
+                          }}
+                        >
+                          <span className="ordem">{a.numero < 1000 ? a.numero : "•"}</span>
+                          <span className="nome">{a.nome}</span>
+                          {c ? (
+                            <>
+                              <span className="acertos">
+                                {c.acertos}/{c.validas}
+                              </span>
+                              <span className="nota" data-baixa={c.nota < valorNum * 0.6 || undefined}>
+                                {formatarNota(c.nota)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="pendente">não corrigido</span>
+                          )}
+                        </button>
+                        {abertoAqui && r && (
+                          <div className="linha-nota-corpo">
+                            <GradeQuestoes
+                              valores={edicao ?? r.respostas}
+                              numAlternativas={prova.numAlternativas}
+                              modo="respostas"
+                              gabarito={gab}
+                              onMudar={(q, v) => setEdicao((e) => (e ?? r.respostas).map((x, i) => (i === q ? v : x)))}
+                            />
+                            <div className="acoes-linha">
+                              {edicao && (
+                                <button className="btn btn-auto" onClick={() => salvarEdicao(a.numero)}>
+                                  Salvar alteração
+                                </button>
+                              )}
+                              <button className="btn-perigo" onClick={() => apagarLeitura(a.numero)}>
+                                Descartar correção
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {estatisticas.porQuestao.some((p) => p !== null) && (
+                  <section className="cartao acerto-questoes">
+                    <h2>Acerto por questão</h2>
+                    <p className="nota-rodape" style={{ marginTop: 4 }}>
+                      Em vermelho, as que menos da metade da turma acertou — bom ponto para revisar.
+                    </p>
+                    <div className="barras-questoes">
+                      {estatisticas.porQuestao.map((p, q) =>
+                        p === null ? null : (
+                          <div className="barra-questao" key={q} data-baixa={p < 50 || undefined}>
+                            <span className="q">{q + 1}</span>
+                            <span className="trilho">
+                              <span style={{ width: `${p}%` }} />
+                            </span>
+                            <span className="pct">{p}%</span>
+                            <span className="resp">{gab[q] === "*" ? "anul." : gab[q]}</span>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* só aparece no papel */}
+      {paraImprimir && (
+        <div className="so-impressao">
+          {paraImprimir.map((f, i) => (
+            <FolhaResposta key={i} className="folha-impressa" prova={prova} numero={f.numero} nome={f.nome} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Painel que sobe por cima da câmera com o cartão lido, para conferir e salvar. */
+function PainelLeitura({
+  prova,
+  gab,
+  valor,
+  leitura,
+  corrigidos,
+  salvando,
+  onMudar,
+  onSalvar,
+  onDescartar,
+}: {
+  prova: Prova;
+  gab: string[];
+  valor: number;
+  leitura: Leitura;
+  corrigidos: Map<number, RespostaAluno>;
+  salvando: boolean;
+  onMudar: (l: Leitura) => void;
+  onSalvar: () => void;
+  onDescartar: () => void;
+}) {
+  const c = corrigir(gab, leitura.respostas, valor);
+  const semLista = prova.alunos.length === 0;
+  const aluno = prova.alunos.find((a) => a.numero === leitura.numero);
+  const duvidas = leitura.respostas.filter((r) => !r || r === MULTIPLA).length;
+  const pendentes = prova.alunos.filter((a) => !corrigidos.has(a.numero));
+  const feitos = prova.alunos.filter((a) => corrigidos.has(a.numero));
+
+  return (
+    <div className="painel-leitura" role="dialog" aria-label="Cartão lido">
+      <div className="painel-dentro">
+        <div className="painel-cabeca">
+          <div className="painel-aluno">
+            {semLista ? (
+              <div className="campo" style={{ margin: 0 }}>
+                <label htmlFor="nome-aluno">Aluno</label>
+                <input
+                  id="nome-aluno"
+                  autoFocus
+                  placeholder="Nome do aluno"
+                  value={leitura.nome}
+                  onChange={(e) => onMudar({ ...leitura, nome: e.target.value })}
+                />
+              </div>
+            ) : (
+              <div className="campo" style={{ margin: 0 }}>
+                <label htmlFor="sel-aluno">{aluno ? `Aluno nº ${aluno.numero}` : "De quem é este cartão?"}</label>
+                <select
+                  id="sel-aluno"
+                  value={leitura.numero || ""}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    const avisos = leitura.avisos.filter((a) => !a.startsWith("Este aluno já"));
+                    if (corrigidos.has(n)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
+                    onMudar({ ...leitura, numero: n, avisos });
+                  }}
+                >
+                  <option value="" disabled>
+                    Escolha o aluno…
+                  </option>
+                  <optgroup label="A corrigir">
+                    {pendentes.map((a) => (
+                      <option key={a.numero} value={a.numero}>
+                        {a.numero}. {a.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {feitos.length > 0 && (
+                    <optgroup label="Já corrigidos">
+                      {feitos.map((a) => (
+                        <option key={a.numero} value={a.numero}>
+                          {a.numero}. {a.nome} ✓
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="painel-nota">
+            <b>{formatarNota(c.nota)}</b>
+            <span>
+              {c.acertos}/{c.validas} acertos
+            </span>
+          </div>
+        </div>
+
+        {leitura.avisos.map((a) => (
+          <div className="alerta alerta-info" key={a}>
+            {a}
+          </div>
+        ))}
+        {duvidas > 0 && (
+          <p className="nota-rodape" style={{ marginTop: 0 }}>
+            {duvidas} {duvidas === 1 ? "questão ficou" : "questões ficaram"} em branco ou com 2+ marcas. Toque numa letra para
+            corrigir a leitura.
+          </p>
+        )}
+
+        <GradeQuestoes
+          valores={leitura.respostas}
+          numAlternativas={prova.numAlternativas}
+          modo="respostas"
+          gabarito={gab}
+          onMudar={(q, v) => onMudar({ ...leitura, respostas: leitura.respostas.map((x, i) => (i === q ? v : x)) })}
+        />
+
+        <div className="painel-acoes">
+          <button className="btn btn-fantasma" onClick={onDescartar} disabled={salvando}>
+            Ler de novo
+          </button>
+          <button className="btn" onClick={onSalvar} disabled={salvando}>
+            {salvando ? "Salvando…" : "Salvar e próximo"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

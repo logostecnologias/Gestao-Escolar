@@ -23,7 +23,12 @@ export type NomeIcone =
   | "trilha"
   | "presente"
   | "falta"
-  | "justificada";
+  | "justificada"
+  | "prova"
+  | "camera"
+  | "imprimir"
+  | "copiar"
+  | "mais";
 
 const CAMINHOS: Record<NomeIcone, React.ReactNode> = {
   // prancheta com check: a chamada
@@ -128,6 +133,42 @@ const CAMINHOS: Record<NomeIcone, React.ReactNode> = {
       <circle cx="12" cy="12" r="8" />
       <path d="M12 8v5" />
       <path d="M12 16h.01" />
+    </>
+  ),
+  // folha com bolinhas, uma pintada: cartão-resposta
+  prova: (
+    <>
+      <path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z" />
+      <circle cx="9.5" cy="8.5" r="1.6" fill="currentColor" />
+      <circle cx="14.5" cy="8.5" r="1.6" />
+      <circle cx="9.5" cy="13.5" r="1.6" />
+      <circle cx="14.5" cy="13.5" r="1.6" fill="currentColor" />
+      <path d="M8.5 17.5h7" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2.2h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+      <circle cx="12" cy="13" r="3.4" />
+    </>
+  ),
+  imprimir: (
+    <>
+      <path d="M7 9V4h10v5" />
+      <path d="M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17" />
+      <path d="M7 14h10v6H7z" />
+    </>
+  ),
+  copiar: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="1.6" />
+      <path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
+    </>
+  ),
+  mais: (
+    <>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
     </>
   ),
 };

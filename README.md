@@ -20,6 +20,7 @@ de entrada; conforme são construídos, deixam de ser "em breve".
 | Módulo | Classe Geduc | Status |
 |---|---|---|
 | Frequência (chamada aluno por aluno) | `PresencaList` | ✅ pronto |
+| Provas e Gabaritos (cartão-resposta + correção pela câmera) | — (nosso) | ✅ pronto |
 | Registrar Notas | `RegNotasForm` | em breve |
 | Conteúdo / Plano de Aula | `ConteudoList` | em breve |
 | Avaliações | `AvaliacaoList` | em breve |
@@ -49,6 +50,34 @@ de entrada; conforme são construídos, deixam de ser "em breve".
 Regras do Geduc respeitadas: período na mesma semana, bimestre compatível com a
 data, e só dias com aula geram chamada.
 
+## Como as provas funcionam
+
+1. **Nova prova** (`/prova`): nome, disciplina, dia, nº de questões (até 75),
+   alternativas (A–B até A–E) e valor. A lista de alunos vem da chamada daquele
+   dia no Geduc e fica **congelada na prova** — o nº de cada aluno é o que vai
+   impresso no cartão.
+2. **Gabarito**: toque na letra certa de cada questão, ou pinte um cartão em
+   branco com as respostas e leia pela câmera. Questão pode ser anulada (todos
+   ganham o ponto).
+3. **Cartões**: imprime um cartão A4 por aluno (com nome e nº) e/ou cartões em
+   branco. O desenho é um SVG em milímetros
+   ([FolhaResposta.tsx](src/components/prova/FolhaResposta.tsx)).
+4. **Corrigir**: a câmera reconhece o cartão sozinha; o professor confere as
+   marcações, corrige uma leitura duvidosa com um toque e salva.
+5. **Notas**: média, maior/menor, acerto por questão e "Copiar notas" (cola
+   direto numa planilha).
+
+O leitor óptico ([omr.ts](src/lib/prova/omr.ts)) roda **no navegador**, sem
+OpenCV: limiar adaptativo → manchas quadradas (os 4 marcadores dos cantos +
+um quadradinho de orientação) → homografia → escuridão do miolo de cada
+bolinha. Funciona com a folha torta, de cabeça para baixo ou deitada. Uma faixa
+de 12 bits identifica o aluno (7 bits), a prova (4 bits) e tem paridade. A
+geometria é única em [layout.ts](src/lib/prova/layout.ts) — mudar o cartão é
+mudar só ali.
+
+Tabelas: `provas` e `prova_respostas` em [supabase/schema.sql](supabase/schema.sql)
+(rode o arquivo no SQL Editor do Supabase; ele é idempotente).
+
 ## Segurança
 
 - **Nenhuma senha é guardada.** A senha serve só para o login no Geduc e é
@@ -63,7 +92,7 @@ Copie `.env.example` para `.env.local` e preencha:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...        # só no servidor, nunca no navegador
+SUPABASE_SECRET_KEY=sb_secret_...    # só no servidor, nunca no navegador
 SESSION_SECRET=...                   # 32 bytes em base64 (comando abaixo)
 GEDUC_BASE_URL=https://professor.geduc.com.br/
 ```
