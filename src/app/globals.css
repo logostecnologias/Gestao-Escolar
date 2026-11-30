@@ -1047,3 +1047,99 @@ select {
     padding: 8px 9px;
   }
 }
+
+/* ===== Histórico de chamadas ===== */
+.historico {
+  margin-top: 34px;
+}
+.historico h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+  margin-bottom: 10px;
+}
+.historico ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--cartao);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+.historico li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--linha);
+}
+.historico li:first-child {
+  border-top: 0;
+}
+.h-data {
+  flex: none;
+  width: 72px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.h-meio {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.h-meio b {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h-meio small {
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+.h-status {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--presente-claro);
+  color: #1f7a48;
+}
+.historico li[data-status="erro"] .h-status {
+  background: var(--falta-claro);
+  color: #b23a28;
+}
+.historico li[data-status="pendente"] .h-status {
+  background: var(--fj-claro);
+  color: #7a5b00;
+}
+.historico .btn-topo {
+  flex: none;
+  height: 34px;
+}
+@media (max-width: 420px) {
+  .historico li {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .h-data {
+    width: auto;
+  }
+  .h-meio {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .h-status {
+    margin-left: auto;
+  }
+  .historico .btn-topo {
+    order: 4;
+    margin-left: auto;
+  }
+}

@@ -62,3 +62,31 @@ alter table public.prova_respostas enable row level security;
 -- ============================================================
 grant usage on schema public to service_role;
 grant select, insert, update, delete on public.professores, public.provas, public.prova_respostas to service_role;
+
+-- ============================================================
+-- HISTÓRICO DE CHAMADAS
+-- Gravado ANTES de enviar ao Geduc: se o Geduc recusar ou cair, o
+-- professor refaz a partir daqui sem marcar tudo de novo. Uma linha
+-- por turma + disciplina + dia (reenviar atualiza a mesma linha).
+-- ============================================================
+create table if not exists public.chamadas (
+  id               uuid primary key default gen_random_uuid(),
+  cpf              text not null,                 -- dono (professor)
+  id_turma         text not null,
+  nome_turma       text not null default '',
+  id_disciplina    text not null,
+  nome_disciplina  text not null default '',
+  data_aula        date not null,
+  id_bimestre      text not null default '',
+  -- [{ "idAluno": "123", "diaReg": "2026-11-30", "ordem": 1, "nome": "FULANO", "registro": "P" }, ...]
+  alunos           jsonb not null default '[]'::jsonb,
+  status           text not null default 'pendente' check (status in ('pendente', 'enviada', 'erro')),
+  erro             text,
+  criado_em        timestamptz not null default now(),
+  atualizado_em    timestamptz not null default now(),
+  enviada_em       timestamptz,
+  unique (cpf, id_turma, id_disciplina, data_aula)
+);
+create index if not exists chamadas_dono_turma on public.chamadas (cpf, id_turma, data_aula desc);
+alter table public.chamadas enable row level security;
+grant select, insert, update, delete on public.chamadas to service_role;

@@ -69,8 +69,10 @@ data, e só dias com aula geram chamada.
      mapa de tinta em células de 1 mm ([espaco.ts](src/lib/prova/espaco.ts)):
      o bloco vai sozinho para o **espaço livre mais baixo** (desvia de rodapé,
      nº de página etc.). Sem espaço livre, a página é encolhida (conteúdo
-     colado no topo). Na prévia o professor **arrasta o bloco**; a borda fica
-     vermelha se cobrir alguma coisa. Tudo roda no navegador com `pdf-lib`
+     colado no topo). Na prévia o professor **arrasta o bloco** e **muda o
+     tamanho** (controle deslizante ou puxando o canto), de 90% a 150% — o
+     mínimo é travado: medido com fotos simuladas, 85% ainda lê e 80% já falha
+     a meia distância. A borda fica vermelha se o bloco cobrir alguma coisa. Tudo roda no navegador com `pdf-lib`
      ([pdf.ts](src/lib/prova/pdf.ts), [ProvaPdf.tsx](src/components/prova/ProvaPdf.tsx));
      o PDF não vai para o servidor e as páginas originais entram uma vez só no
      arquivo final (40 alunos não viram 40× o tamanho).

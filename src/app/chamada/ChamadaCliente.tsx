@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AlunoDia, ContextoRegistro, Disciplina, Registro } from "@/lib/geduc/tipos";
+import type { ChamadaSalva } from "@/lib/chamada/historico";
 import { Topo } from "@/components/Topo";
 import { Icone } from "@/components/Icone";
 
@@ -86,6 +87,14 @@ function useTamanhoNome(
   return tam;
 }
 
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+/** aaaa-mm-dd -> "seg, 30/11" */
+function dataCurta(iso: string): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const dia = new Date(a, m - 1, d).getDay();
+  return `${DIAS[dia]}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+}
+
 export default function ChamadaCliente() {
   const router = useRouter();
   const params = useSearchParams();
@@ -157,19 +166,44 @@ export default function ChamadaCliente() {
     })();
   }, [idTurma, router]);
 
+  // ----- histórico de chamadas desta turma -----
+  const [historico, setHistorico] = useState<ChamadaSalva[] | null>(null);
+  async function buscarHistorico() {
+    try {
+      const r = await fetch(`/api/chamadas?turma=${idTurma}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      setHistorico(d.chamadas ?? []);
+    } catch {
+      /* histórico é opcional: sem ele a chamada funciona igual */
+    }
+  }
+  useEffect(() => {
+    if (idTurma) buscarHistorico();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idTurma]);
+
+  function refazer(c: ChamadaSalva) {
+    setDisciplina(c.idDisciplina);
+    setDataIso(c.dataAula);
+    carregar(c);
+  }
+
   // ----- 2) carregar alunos -----
-  async function carregar() {
-    if (!ctx || !disciplina) return;
+  async function carregar(refazer?: ChamadaSalva) {
+    const idDisc = refazer?.idDisciplina ?? disciplina;
+    const iso = refazer?.dataAula ?? dataIso;
+    if (!ctx || !idDisc) return;
     setErro("");
     setFase("carregando");
-    const dataBR = isoParaBR(dataIso);
+    const dataBR = isoParaBR(iso);
     try {
       const r = await fetch("/api/alunos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idTurma,
-          idDisciplina: disciplina,
+          idDisciplina: idDisc,
           dtInicio: dataBR,
           dtFim: dataBR,
           bimestres: ctx.bimestres.map((b) => b.id),
@@ -193,10 +227,26 @@ export default function ChamadaCliente() {
       }
       setIdBimestre(d.idBimestre);
       setAlunos(lista);
+      travaRef.current = false;
+      if (refazer) {
+        // aplica o que foi marcado no histórico e vai direto para a revisão
+        const salvo = new Map<string, Registro>();
+        for (const a of refazer.alunos) {
+          salvo.set(`${a.idAluno}|${a.diaReg}`, a.registro);
+          if (!salvo.has(a.idAluno)) salvo.set(a.idAluno, a.registro);
+        }
+        setMarcas(
+          lista.map(
+            (a) => salvo.get(`${a.idAluno}|${a.diaReg}`) ?? salvo.get(a.idAluno) ?? ((a.registro || "P") as Registro),
+          ),
+        );
+        setIdx(0);
+        setFase("revisao");
+        return;
+      }
       // começa todo mundo como está no Geduc (padrão: Presente)
       setMarcas(lista.map((a) => (a.registro || "P") as Registro));
       setIdx(0);
-      travaRef.current = false;
       setFase("marcar");
     } catch {
       setErro("Sem conexão.");
@@ -244,7 +294,9 @@ export default function ChamadaCliente() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idTurma,
+          nomeTurma,
           idDisciplina: disciplina,
+          nomeDisciplina: ctx.disciplinas.find((d) => d.id === disciplina)?.nome ?? "",
           idBimestre,
           dtInicio: dataBR,
           dtFim: dataBR,
@@ -253,6 +305,8 @@ export default function ChamadaCliente() {
             diaReg: a.diaReg,
             idPresenca: a.idPresenca,
             registro: marcas[i] ?? "P",
+            nome: a.nome,
+            ordem: a.ordem,
           })),
         }),
       });
@@ -261,14 +315,15 @@ export default function ChamadaCliente() {
         return;
       }
       const d = await r.json();
+      buscarHistorico();
       if (!r.ok) {
-        setErro(d.erro ?? "Não foi possível enviar a chamada.");
+        setErro(`${d.erro ?? "O Geduc não aceitou a chamada."} Ela ficou salva no histórico — dá para reenviar.`);
         setFase("revisao");
         return;
       }
       setFase("fim");
     } catch {
-      setErro("Sem conexão ao enviar.");
+      setErro("Sem conexão ao enviar. Confira a internet e envie de novo.");
       setFase("revisao");
     }
   }
@@ -353,9 +408,43 @@ export default function ChamadaCliente() {
           detectado automaticamente
         </div>
 
-        <button className="btn" onClick={carregar} disabled={fase === "carregando" || !disciplina}>
+        <button className="btn" onClick={() => carregar()} disabled={fase === "carregando" || !disciplina}>
           {fase === "carregando" ? "Carregando alunos…" : "Começar chamada"}
         </button>
+
+        {historico && historico.length > 0 && (
+          <section className="historico">
+            <h2>Últimas chamadas</h2>
+            <ul>
+              {historico.map((c) => {
+                const p = c.alunos.filter((x) => x.registro === "P" || x.registro === "FJ").length;
+                const f = c.alunos.filter((x) => x.registro === "F").length;
+                return (
+                  <li key={c.id} data-status={c.status}>
+                    <span className="h-data">{dataCurta(c.dataAula)}</span>
+                    <span className="h-meio">
+                      <b>{c.nomeDisciplina || "Disciplina"}</b>
+                      <small>
+                        {p} presentes · {f} {f === 1 ? "falta" : "faltas"}
+                      </small>
+                    </span>
+                    <span className="h-status">
+                      {c.status === "enviada" ? "Enviada" : c.status === "erro" ? "Não enviada" : "Pendente"}
+                    </span>
+                    <button
+                      className="btn-topo btn-topo-contorno"
+                      disabled={fase === "carregando"}
+                      onClick={() => refazer(c)}
+                      title={c.erro ?? undefined}
+                    >
+                      {c.status === "enviada" ? "Abrir" : "Refazer"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         </div>
       </div>
     );

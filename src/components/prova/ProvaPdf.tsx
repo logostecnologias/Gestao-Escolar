@@ -14,7 +14,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Prova } from "@/lib/prova/tipos";
 import { MAX_ALUNOS } from "@/lib/prova/layout";
-import type { InfoPdf, PosicaoBloco } from "@/lib/prova/pdf";
+import {
+  MARGEM_PAPEL,
+  TAMANHO_MIN,
+  caixaBloco,
+  escalaEncolher,
+  limitarPosicao,
+  posicaoPadrao,
+  type InfoPdf,
+  type PosicaoBloco,
+} from "@/lib/prova/pdf";
 import { ContadorTinta, encolherMapa, mapaDeTinta, procurarLugar, type MapaTinta } from "@/lib/prova/espaco";
 import { Icone } from "@/components/Icone";
 
@@ -40,10 +49,11 @@ function nomeArquivo(prova: Prova): string {
   return base.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) + ".pdf";
 }
 
-function lugarAuto(a: Pick<Arquivo, "info" | "mapa">, encolher: boolean, margemPapel: number): PosicaoBloco | null {
-  const mapa = encolher ? encolherMapa(a.mapa, a.info.escalaEncolher) : a.mapa;
-  return procurarLugar(new ContadorTinta(mapa), a.info.blocoLargura, a.info.blocoAltura, {
-    margemPapel,
+function lugarAuto(a: Pick<Arquivo, "info" | "mapa">, encolher: boolean, tamanho: number): PosicaoBloco | null {
+  const mapa = encolher ? encolherMapa(a.mapa, escalaEncolher(a.info, tamanho)) : a.mapa;
+  const c = caixaBloco(a.info, tamanho);
+  return procurarLugar(new ContadorTinta(mapa), c.largura, c.altura, {
+    margemPapel: MARGEM_PAPEL,
     margemBaixo: MARGEM_BAIXO_AUTO,
     margemLados: MARGEM_LADOS_AUTO,
   });
@@ -55,12 +65,15 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const paginaRef = useRef<HTMLDivElement>(null);
   const pegaRef = useRef<{ dx: number; dy: number } | null>(null);
+  const redimRef = useRef<boolean>(false);
 
   const [arquivo, setArquivo] = useState<Arquivo | null>(null);
   const [abrindo, setAbrindo] = useState(false);
   const [encolher, setEncolher] = useState(false);
   const [posicao, setPosicao] = useState<PosicaoBloco | null>(null);
   const [arrasto, setArrasto] = useState<PosicaoBloco | null>(null);
+  const [tamanho, setTamanho] = useState(1);
+  const [tamanhoArrasto, setTamanhoArrasto] = useState<number | null>(null);
   const [manual, setManual] = useState(false);
   const [aviso, setAviso] = useState("");
   const [semNome, setSemNome] = useState(temLista ? "2" : "30");
@@ -69,19 +82,18 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
   const [erro, setErro] = useState("");
 
   const info = arquivo?.info;
-  const margemPapel = 4;
+  const tamAtual = tamanhoArrasto ?? tamanho;
+  const caixa = info ? caixaBloco(info, tamAtual) : null;
 
   // mapa de tinta como a página está agora (encolhida ou não)
   const contador = useMemo(() => {
     if (!arquivo) return null;
-    return new ContadorTinta(encolher ? encolherMapa(arquivo.mapa, arquivo.info.escalaEncolher) : arquivo.mapa);
-  }, [arquivo, encolher]);
+    return new ContadorTinta(encolher ? encolherMapa(arquivo.mapa, escalaEncolher(arquivo.info, tamanho)) : arquivo.mapa);
+  }, [arquivo, encolher, tamanho]);
 
   const atual = arrasto ?? posicao;
   const cobertas =
-    contador && info && atual
-      ? contador.contar({ x: atual.x, y: atual.y, largura: info.blocoLargura, altura: info.blocoAltura })
-      : 0;
+    contador && caixa && atual ? contador.contar({ x: atual.x, y: atual.y, largura: caixa.largura, altura: caixa.altura }) : 0;
 
   // o PDF gerado fica obsoleto se mudar o arquivo ou as opções
   useEffect(() => {
@@ -89,7 +101,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
       if (p) URL.revokeObjectURL(p.url);
       return null;
     });
-  }, [arquivo, encolher, posicao, semNome]);
+  }, [arquivo, encolher, posicao, tamanho, semNome]);
 
   async function escolher(f: File) {
     setErro("");
@@ -97,7 +109,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
     setAbrindo(true);
     try {
       const bytes = await f.arrayBuffer();
-      const [{ analisarPdf, gerarPdfBloco, MARGEM_PAPEL }, { desenharPagina }] = await Promise.all([pdfLib(), desenho()]);
+      const [{ analisarPdf, gerarPdfBloco }, { desenharPagina }] = await Promise.all([pdfLib(), desenho()]);
       const info = await analisarPdf(bytes, prova);
       const pag = await desenharPagina(bytes, PX_POR_MM);
       const ctx = pag.canvas.getContext("2d")!;
@@ -108,7 +120,6 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
       const blocoPdf = await gerarPdfBloco(
         prova,
         primeiro ? { numero: primeiro.numero, nome: primeiro.nome } : { numero: 0 },
-        info.larguraMm,
       );
       const bloco = await desenharPagina(blocoPdf, 10, 0);
 
@@ -122,10 +133,11 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
       };
 
       // lugar automático: espaço livre; se não houver, encolhe a página
+      const tam = info.tamanhoPadrao;
       let enc = false;
-      let lugar = lugarAuto(novo, false, MARGEM_PAPEL);
+      let lugar = lugarAuto(novo, false, tam);
       if (!lugar) {
-        lugar = lugarAuto(novo, true, MARGEM_PAPEL);
+        lugar = lugarAuto(novo, true, tam);
         if (lugar) {
           enc = true;
           setAviso("Não havia espaço livre — encolhi a última página.");
@@ -134,8 +146,9 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
         }
       }
       setArquivo(novo);
+      setTamanho(tam);
       setEncolher(enc);
-      setPosicao(lugar ?? info.posPadrao);
+      setPosicao(lugar ?? posicaoPadrao(info, tam));
       setManual(false);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não consegui abrir esse PDF.");
@@ -148,8 +161,8 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
     setEncolher(v);
     if (!arquivo) return;
     if (!manual) {
-      const lugar = lugarAuto(arquivo, v, margemPapel);
-      setPosicao(lugar ?? arquivo.info.posPadrao);
+      const lugar = lugarAuto(arquivo, v, tamanho);
+      setPosicao(lugar ?? posicaoPadrao(arquivo.info, tamanho));
       setAviso(lugar ? "" : "Não achei espaço livre. Arraste o gabarito para o melhor lugar.");
     }
   }
@@ -158,13 +171,13 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
     if (!arquivo) return;
     setManual(false);
     let enc = encolher;
-    let lugar = lugarAuto(arquivo, enc, margemPapel);
+    let lugar = lugarAuto(arquivo, enc, tamanho);
     if (!lugar && !enc) {
-      lugar = lugarAuto(arquivo, true, margemPapel);
+      lugar = lugarAuto(arquivo, true, tamanho);
       if (lugar) enc = true;
     }
     setEncolher(enc);
-    setPosicao(lugar ?? arquivo.info.posPadrao);
+    setPosicao(lugar ?? posicaoPadrao(arquivo.info, tamanho));
     setAviso(lugar ? "" : "Não achei espaço livre. Arraste o gabarito para o melhor lugar.");
   }
 
@@ -175,13 +188,31 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
     return { x: ((e.clientX - r.left) / r.width) * info.larguraMm, y: ((e.clientY - r.top) / r.height) * info.alturaMm };
   }
 
-  function limitar(p: PosicaoBloco): PosicaoBloco {
-    if (!info) return p;
-    const lim = (v: number, max: number) => Math.min(Math.max(v, margemPapel), Math.max(margemPapel, max));
-    return {
-      x: lim(p.x, info.larguraMm - info.blocoLargura - margemPapel),
-      y: lim(p.y, info.alturaMm - info.blocoAltura - margemPapel),
-    };
+  function limitar(p: PosicaoBloco, t = tamanho): PosicaoBloco {
+    return info ? limitarPosicao(p, info, t) : p;
+  }
+
+  /** Muda o tamanho. No automático, procura lugar de novo; no manual, mantém o centro. */
+  function mudarTamanho(t: number, ancorarCanto = false) {
+    if (!arquivo || !posicao) return;
+    const novo = Math.round(Math.min(Math.max(t, TAMANHO_MIN), arquivo.info.tamanhoMax) * 100) / 100;
+    setTamanho(novo);
+    if (!manual && !ancorarCanto) {
+      const lugar = lugarAuto(arquivo, encolher, novo);
+      setPosicao(lugar ?? limitar(posicaoPadrao(arquivo.info, novo), novo));
+      setAviso(lugar ? "" : "Não achei espaço livre nesse tamanho. Arraste o gabarito ou diminua.");
+      return;
+    }
+    const antes = caixaBloco(arquivo.info, tamanho);
+    const depois = caixaBloco(arquivo.info, novo);
+    const p = ancorarCanto
+      ? posicao
+      : {
+          x: posicao.x + antes.largura / 2 - depois.largura / 2,
+          y: posicao.y + antes.altura / 2 - depois.altura / 2,
+        };
+    setPosicao(limitar(p, novo));
+    if (ancorarCanto) setManual(true);
   }
 
   function soltar(p: PosicaoBloco) {
@@ -206,7 +237,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
         setErro("Escolha quantas cópias imprimir.");
         return;
       }
-      const bytes = await gerarProvasPdf(arquivo.bytes, prova, copias, { encolher, posicao });
+      const bytes = await gerarProvasPdf(arquivo.bytes, prova, copias, { encolher, posicao, tamanho });
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       const nome = nomeArquivo(prova);
       setPronto({ url, nome, copias: copias.length, paginas: copias.length * arquivo.info.paginas });
@@ -231,7 +262,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
       <div className="opcoes-impressao">
         <div className="cartao opcao-impressao">
           <h2>Na própria prova</h2>
-          <p>O gabarito sai no rodapé da última página, com o nome do aluno.</p>
+          <p className="orientacao">Envie o PDF da prova e o gabarito entra no rodapé da última página.</p>
 
           <input
             ref={inputRef}
@@ -274,6 +305,35 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
                   <small>Se o gabarito cobrir alguma questão.</small>
                 </span>
               </label>
+
+              <div className="campo campo-tamanho">
+                <label htmlFor="tam-gab">
+                  Tamanho do gabarito <b>{Math.round(tamAtual * 100)}%</b>
+                </label>
+                <div className="passo-num">
+                  <button type="button" aria-label="Diminuir" disabled={tamanho <= TAMANHO_MIN} onClick={() => mudarTamanho(tamanho - 0.05)}>
+                    −
+                  </button>
+                  <input
+                    id="tam-gab"
+                    type="range"
+                    min={TAMANHO_MIN}
+                    max={info!.tamanhoMax}
+                    step={0.05}
+                    value={tamanho}
+                    onChange={(e) => mudarTamanho(Number(e.target.value))}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Aumentar"
+                    disabled={tamanho >= info!.tamanhoMax}
+                    onClick={() => mudarTamanho(tamanho + 0.05)}
+                  >
+                    +
+                  </button>
+                </div>
+                <small>Mínimo {Math.round(TAMANHO_MIN * 100)}% — menor que isso a câmera não lê bem.</small>
+              </div>
 
               <div className="linha-brancos">
                 <div className="campo">
@@ -336,21 +396,19 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
                 src={arquivo.imagemPagina}
                 alt="Última página da prova"
                 draggable={false}
-                style={encolher ? { transform: `scale(${info.escalaEncolher})` } : undefined}
+                style={encolher ? { transform: `scale(${escalaEncolher(info, tamanho)})` } : undefined}
               />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <div
                 className="previa-bloco"
-                src={arquivo.imagemBloco}
-                alt="Gabarito — arraste para mudar o lugar"
-                draggable={false}
                 tabIndex={0}
+                role="group"
+                aria-label="Gabarito — arraste para mudar o lugar; use o canto para mudar o tamanho"
                 data-cobre={cobertas > 0 || undefined}
-                data-arrastando={!!arrasto || undefined}
+                data-arrastando={!!arrasto || tamanhoArrasto !== null || undefined}
                 style={{
                   left: pct(atual.x, info.larguraMm),
                   top: pct(atual.y, info.alturaMm),
-                  width: pct(info.blocoLargura, info.larguraMm),
+                  width: pct(caixa!.largura, info.larguraMm),
                 }}
                 onPointerDown={(e) => {
                   const p = mmDoPonteiro(e);
@@ -375,13 +433,62 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
                   setArrasto(null);
                 }}
                 onKeyDown={(e) => {
+                  if (!posicao) return;
+                  if (e.key === "+" || e.key === "=") {
+                    e.preventDefault();
+                    mudarTamanho(tamanho + 0.05);
+                    return;
+                  }
+                  if (e.key === "-") {
+                    e.preventDefault();
+                    mudarTamanho(tamanho - 0.05);
+                    return;
+                  }
                   const passo = e.shiftKey ? 5 : 1;
                   const d = { ArrowLeft: [-passo, 0], ArrowRight: [passo, 0], ArrowUp: [0, -passo], ArrowDown: [0, passo] }[e.key];
-                  if (!d || !posicao) return;
+                  if (!d) return;
                   e.preventDefault();
                   soltar(limitar({ x: posicao.x + d[0], y: posicao.y + d[1] }));
                 }}
-              />
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={arquivo.imagemBloco} alt="" draggable={false} />
+                <span
+                  className="previa-redim"
+                  aria-hidden="true"
+                  title="Arraste para mudar o tamanho"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    redimRef.current = true;
+                    setTamanhoArrasto(tamanho);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!redimRef.current || !posicao || !info) return;
+                    const p = mmDoPonteiro(e);
+                    if (!p) return;
+                    const t = (p.x - posicao.x) / info.blocoLarguraBase;
+                    const lim = Math.min(Math.max(t, TAMANHO_MIN), info.tamanhoMax);
+                    // não deixa passar da borda do papel
+                    const maxPorBorda = Math.min(
+                      (info.larguraMm - MARGEM_PAPEL - posicao.x) / info.blocoLarguraBase,
+                      (info.alturaMm - MARGEM_PAPEL - posicao.y) / info.blocoAlturaBase,
+                    );
+                    setTamanhoArrasto(Math.max(TAMANHO_MIN, Math.min(lim, maxPorBorda)));
+                  }}
+                  onPointerUp={(e) => {
+                    e.stopPropagation();
+                    if (!redimRef.current) return;
+                    redimRef.current = false;
+                    if (tamanhoArrasto !== null) mudarTamanho(tamanhoArrasto, true);
+                    setTamanhoArrasto(null);
+                  }}
+                  onPointerCancel={() => {
+                    redimRef.current = false;
+                    setTamanhoArrasto(null);
+                  }}
+                />
+              </div>
             </div>
             <p className="previa-status" data-cobre={cobertas > 0 || undefined} aria-live="polite">
               {cobertas > 0 ? "O gabarito está cobrindo parte da prova" : "Gabarito em espaço livre"}
@@ -395,7 +502,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
               )}
             </p>
             {aviso && <p className="previa-aviso">{aviso}</p>}
-            <p className="previa-dica">Arraste o gabarito para mudar o lugar.</p>
+            <p className="previa-dica">Arraste o gabarito para mudar o lugar; puxe o canto para mudar o tamanho.</p>
           </>
         ) : (
           <div className="previa-vazia">

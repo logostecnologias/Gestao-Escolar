@@ -731,6 +731,48 @@
   box-shadow: 0 6px 18px rgba(19, 32, 30, 0.18);
   transition: outline-color 0.15s;
 }
+.previa-bloco img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.previa-redim {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--lousa);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+/* área de toque maior que o desenho */
+.previa-redim::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+.campo-tamanho label b {
+  color: var(--lousa);
+  margin-left: 4px;
+}
+.campo-tamanho .passo-num input[type="range"] {
+  flex: 1;
+  padding: 0 6px;
+  accent-color: var(--lousa);
+  background: none;
+}
+.campo-tamanho small {
+  display: block;
+  margin-top: 6px;
+  color: var(--tinta-suave);
+  font-weight: 600;
+  font-size: 13px;
+}
 .previa-bloco[data-arrastando] {
   cursor: grabbing;
   box-shadow: 0 12px 28px rgba(19, 32, 30, 0.28);
@@ -1156,4 +1198,10 @@
     font-size: 14px;
     gap: 4px;
   }
+}
+.opcao-impressao p.orientacao {
+  display: block;
+  margin: -6px 0 16px;
+  font-size: 14.5px;
+  color: var(--tinta-suave);
 }

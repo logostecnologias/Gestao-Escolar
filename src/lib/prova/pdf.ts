@@ -46,19 +46,41 @@ export interface InfoPdf {
   /** Tamanho da última página como aparece na tela, em mm. */
   larguraMm: number;
   alturaMm: number;
-  /** Caixa do bloco (com a folga branca), em mm. */
-  blocoLargura: number;
-  blocoAltura: number;
-  /** Escala do bloco (1 = tamanho normal; menor só em papel estreito). */
-  escalaBloco: number;
-  /** Escala do conteúdo da última página quando "encolher" está ligado. */
-  escalaEncolher: number;
-  /** Onde o bloco vai se ninguém escolher: centralizado no pé da página. */
-  posPadrao: PosicaoBloco;
+  /** Caixa do bloco (com a folga branca) no tamanho 1, em mm. */
+  blocoLarguraBase: number;
+  blocoAlturaBase: number;
+  /** Tamanho inicial (1, ou menos em papel estreito) e o maior que cabe na largura. */
+  tamanhoPadrao: number;
+  tamanhoMax: number;
 }
 
 /** Margem mínima entre a caixa do bloco e a borda do papel. */
 export const MARGEM_PAPEL = 4;
+
+/**
+ * Limites do tamanho do bloco (1 = 100%). O mínimo foi medido com fotos
+ * simuladas da página inteira a meia distância: 85% ainda lê tudo, 80% já
+ * falha — 90% deixa folga (marcador de 4,5 mm, bolinha de 3,2 mm). Travado.
+ */
+export const TAMANHO_MIN = 0.9;
+export const TAMANHO_MAX = 1.5;
+
+/** Caixa do bloco num tamanho, em mm. */
+export function caixaBloco(info: InfoPdf, tamanho: number) {
+  return { largura: info.blocoLarguraBase * tamanho, altura: info.blocoAlturaBase * tamanho };
+}
+
+/** Escala do conteúdo da última página quando "encolher" abre espaço para o bloco nesse tamanho. */
+export function escalaEncolher(info: InfoPdf, tamanho: number): number {
+  const reservado = MARGEM_BAIXO + (info.blocoAlturaBase - FOLGA) * tamanho + 3;
+  return Math.max(0.5, 1 - reservado / info.alturaMm);
+}
+
+/** Lugar padrão: centralizado no pé da página. */
+export function posicaoPadrao(info: InfoPdf, tamanho: number): PosicaoBloco {
+  const c = caixaBloco(info, tamanho);
+  return { x: (info.larguraMm - c.largura) / 2, y: info.alturaMm - MARGEM_BAIXO - c.altura };
+}
 
 export class ErroPdf extends Error {}
 
@@ -96,25 +118,27 @@ function tamanhoVisivel(p: PDFPage) {
   };
 }
 
-function medidasBloco(molde: Molde, larguraPaginaMm: number) {
-  const escala = Math.min(1, (larguraPaginaMm - 2 * MARGEM_LADOS) / (molde.largura + 2 * FOLGA));
+/** O maior tamanho que cabe na largura da página. */
+function tamanhoQueCabe(molde: Molde, larguraPaginaMm: number): number {
+  return (larguraPaginaMm - 2 * MARGEM_LADOS) / (molde.largura + 2 * FOLGA);
+}
+
+/** Tamanho final do bloco: o pedido, travado entre o mínimo legível e o que cabe na página. */
+function medidasBloco(molde: Molde, larguraPaginaMm: number, tamanho?: number) {
+  const cabe = tamanhoQueCabe(molde, larguraPaginaMm);
+  const pedido = tamanho ?? 1;
+  const escala = Math.max(TAMANHO_MIN, Math.min(pedido, TAMANHO_MAX, cabe));
   const reservado = MARGEM_BAIXO + (molde.altura + FOLGA) * escala + 3;
   return { escala, reservado };
 }
 
-function posicaoPadrao(molde: Molde, larguraMm: number, alturaMm: number): PosicaoBloco {
-  const { escala: k } = medidasBloco(molde, larguraMm);
-  const bw = (molde.largura + 2 * FOLGA) * k;
-  const bh = (molde.altura + 2 * FOLGA) * k;
-  return { x: (larguraMm - bw) / 2, y: alturaMm - MARGEM_BAIXO - bh };
-}
-
 /** Mantém a caixa do bloco dentro do papel. */
-export function limitarPosicao(p: PosicaoBloco, info: Pick<InfoPdf, "larguraMm" | "alturaMm" | "blocoLargura" | "blocoAltura">): PosicaoBloco {
+export function limitarPosicao(p: PosicaoBloco, info: InfoPdf, tamanho: number): PosicaoBloco {
+  const c = caixaBloco(info, tamanho);
   const lim = (v: number, max: number) => Math.min(Math.max(v, MARGEM_PAPEL), Math.max(MARGEM_PAPEL, max));
   return {
-    x: lim(p.x, info.larguraMm - info.blocoLargura - MARGEM_PAPEL),
-    y: lim(p.y, info.alturaMm - info.blocoAltura - MARGEM_PAPEL),
+    x: lim(p.x, info.larguraMm - c.largura - MARGEM_PAPEL),
+    y: lim(p.y, info.alturaMm - c.altura - MARGEM_PAPEL),
   };
 }
 
@@ -122,11 +146,20 @@ export function limitarPosicao(p: PosicaoBloco, info: Pick<InfoPdf, "larguraMm" 
  * Onde o bloco fica numa página (larguraPt × alturaPt): origem do molde em pt
  * (x0 da esquerda, yTopo de baixo, como o PDF conta) e escala.
  */
-export function posicaoBloco(molde: Molde, larguraPt: number, alturaPt: number, posicao?: PosicaoBloco) {
+export function posicaoBloco(
+  molde: Molde,
+  larguraPt: number,
+  alturaPt: number,
+  posicao?: PosicaoBloco,
+  tamanho?: number,
+) {
   const larguraMm = larguraPt / MM;
   const alturaMm = alturaPt / MM;
-  const { escala: k } = medidasBloco(molde, larguraMm);
-  const p = posicao ?? posicaoPadrao(molde, larguraMm, alturaMm);
+  const { escala: k } = medidasBloco(molde, larguraMm, tamanho);
+  const p = posicao ?? {
+    x: (larguraMm - (molde.largura + 2 * FOLGA) * k) / 2,
+    y: alturaMm - MARGEM_BAIXO - (molde.altura + 2 * FOLGA) * k,
+  };
   return {
     k,
     x0: (p.x + FOLGA * k) * MM,
@@ -143,25 +176,25 @@ export async function analisarPdf(bytes: ArrayBuffer, prova: DadosProvaPdf): Pro
   const alturaMm = t.altura / MM;
   if (larguraMm < 90 || alturaMm < 120) throw new ErroPdf("A página do PDF é pequena demais para o gabarito.");
   const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
-  const { escala, reservado } = medidasBloco(molde, larguraMm);
+  const cabe = tamanhoQueCabe(molde, larguraMm);
+  if (cabe < TAMANHO_MIN) throw new ErroPdf("A página do PDF é estreita demais para o gabarito.");
   return {
     paginas: doc.getPageCount(),
     larguraMm,
     alturaMm,
-    blocoLargura: (molde.largura + 2 * FOLGA) * escala,
-    blocoAltura: (molde.altura + 2 * FOLGA) * escala,
-    escalaBloco: escala,
-    escalaEncolher: Math.max(0.5, 1 - reservado / alturaMm),
-    posPadrao: posicaoPadrao(molde, larguraMm, alturaMm),
+    blocoLarguraBase: molde.largura + 2 * FOLGA,
+    blocoAlturaBase: molde.altura + 2 * FOLGA,
+    tamanhoPadrao: Math.min(1, cabe),
+    tamanhoMax: Math.min(TAMANHO_MAX, cabe),
   };
 }
 
 /** Um PDF de uma página só com o bloco (do tamanho da caixa) — para a prévia arrastável. */
-export async function gerarPdfBloco(prova: DadosProvaPdf, copia: CopiaAluno, larguraPaginaMm: number): Promise<Uint8Array> {
+export async function gerarPdfBloco(prova: DadosProvaPdf, copia: CopiaAluno): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await libPdf();
   const doc = await PDFDocument.create();
   const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
-  const { escala: k } = medidasBloco(molde, larguraPaginaMm);
+  const k = 1; // a prévia escala a imagem
   const w = (molde.largura + 2 * FOLGA) * k * MM;
   const h = (molde.altura + 2 * FOLGA) * k * MM;
   const pagina = doc.addPage([w, h]);
@@ -345,7 +378,7 @@ export async function gerarProvasPdf(
   bytes: ArrayBuffer,
   prova: DadosProvaPdf,
   copias: CopiaAluno[],
-  opcoes: { encolher: boolean; soUltimaPagina?: boolean; posicao?: PosicaoBloco },
+  opcoes: { encolher: boolean; soUltimaPagina?: boolean; posicao?: PosicaoBloco; tamanho?: number },
 ): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb, degrees } = await libPdf();
   const orig = await abrir(bytes);
@@ -379,7 +412,7 @@ export async function gerarProvasPdf(
       const pagina = saida.addPage([t.largura, t.altura]);
       const ehUltima = iOrig === ultimaIdx;
       const larguraMm = t.largura / MM;
-      const { escala: k, reservado } = medidasBloco(molde, larguraMm);
+      const { escala: k, reservado } = medidasBloco(molde, larguraMm, opcoes.tamanho);
       const escalaConteudo = ehUltima && opcoes.encolher ? Math.max(0.5, 1 - (reservado * MM) / t.altura) : 1;
       desenharOriginal(pagina, embutidas[j], t, escalaConteudo, degrees);
 
@@ -403,7 +436,7 @@ export async function gerarProvasPdf(
       }
 
       if (ehUltima) {
-        const { x0, yTopo } = posicaoBloco(molde, t.largura, t.altura, opcoes.posicao);
+        const { x0, yTopo } = posicaoBloco(molde, t.largura, t.altura, opcoes.posicao, opcoes.tamanho);
         desenharBloco(pagina, molde, copia, codProva, x0, yTopo, k, fontes, rgb);
       }
     });
