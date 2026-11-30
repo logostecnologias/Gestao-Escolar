@@ -64,10 +64,13 @@ data, e só dias com aula geram chamada.
 3. **Imprimir** — dois jeitos, a câmera corrige os dois:
    - **Na própria prova (o normal):** o professor envia o PDF da prova dele e
      baixa um PDF com uma cópia por aluno. Cada cópia ganha o nome/nº no topo
-     da 1ª página e o **bloco de gabarito no rodapé da última página** — o
-     número de páginas nunca muda. Se a prova vai até o fim da folha, a opção
-     "encolher a última página" reduz o conteúdo dela (colado no topo) para
-     abrir o espaço. Tudo roda no navegador com `pdf-lib`
+     da 1ª página e o **bloco de gabarito na última página** — o número de
+     páginas nunca muda. A última página é desenhada com `pdf.js` e vira um
+     mapa de tinta em células de 1 mm ([espaco.ts](src/lib/prova/espaco.ts)):
+     o bloco vai sozinho para o **espaço livre mais baixo** (desvia de rodapé,
+     nº de página etc.). Sem espaço livre, a página é encolhida (conteúdo
+     colado no topo). Na prévia o professor **arrasta o bloco**; a borda fica
+     vermelha se cobrir alguma coisa. Tudo roda no navegador com `pdf-lib`
      ([pdf.ts](src/lib/prova/pdf.ts), [ProvaPdf.tsx](src/components/prova/ProvaPdf.tsx));
      o PDF não vai para o servidor e as páginas originais entram uma vez só no
      arquivo final (40 alunos não viram 40× o tamanho).

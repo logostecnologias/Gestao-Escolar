@@ -2,75 +2,86 @@
 
 /**
  * PROVA EM PDF — o professor sobe a prova dele e baixa um PDF com uma cópia
- * por aluno, cada uma com nome, nº e o bloco de gabarito no rodapé da última
- * página. Tudo acontece no aparelho (o PDF não vai para o servidor).
+ * por aluno, cada uma com nome, nº e o bloco de gabarito na última página.
+ *
+ * O bloco vai sozinho para o espaço livre mais baixo da última página (a
+ * página é desenhada e vira um mapa de tinta — ver lib/prova/espaco.ts). Se
+ * não houver espaço, a página é encolhida. O professor pode arrastar o bloco
+ * na prévia; a borda fica vermelha se ele cobrir alguma coisa.
+ *
+ * Tudo acontece no aparelho (o PDF não vai para o servidor).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Prova } from "@/lib/prova/tipos";
 import { MAX_ALUNOS } from "@/lib/prova/layout";
+import type { InfoPdf, PosicaoBloco } from "@/lib/prova/pdf";
+import { ContadorTinta, encolherMapa, mapaDeTinta, procurarLugar, type MapaTinta } from "@/lib/prova/espaco";
 import { Icone } from "@/components/Icone";
 
-type ModPdf = typeof import("@/lib/prova/pdf");
+const pdfLib = () => import("@/lib/prova/pdf");
+const desenho = () => import("@/lib/prova/desenhar");
+
+/** Resolução do desenho da página (mapa de tinta e prévia). */
+const PX_POR_MM = 4;
+const MARGEM_BAIXO_AUTO = 6;
+const MARGEM_LADOS_AUTO = 10;
 
 interface Arquivo {
   nome: string;
   bytes: ArrayBuffer;
-  info: Awaited<ReturnType<ModPdf["analisarPdf"]>>;
+  info: InfoPdf;
+  mapa: MapaTinta;
+  imagemPagina: string;
+  imagemBloco: string;
 }
-
-const pdfLib = () => import("@/lib/prova/pdf");
 
 function nomeArquivo(prova: Prova): string {
   const base = [prova.titulo, prova.nomeTurma].filter(Boolean).join(" - ");
   return base.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) + ".pdf";
 }
 
-function urlDe(bytes: Uint8Array): string {
-  return URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+function lugarAuto(a: Pick<Arquivo, "info" | "mapa">, encolher: boolean, margemPapel: number): PosicaoBloco | null {
+  const mapa = encolher ? encolherMapa(a.mapa, a.info.escalaEncolher) : a.mapa;
+  return procurarLugar(new ContadorTinta(mapa), a.info.blocoLargura, a.info.blocoAltura, {
+    margemPapel,
+    margemBaixo: MARGEM_BAIXO_AUTO,
+    margemLados: MARGEM_LADOS_AUTO,
+  });
 }
 
 export function ProvaPdf({ prova }: { prova: Prova }) {
   const alunos = prova.alunos.filter((a) => a.numero >= 1 && a.numero <= MAX_ALUNOS);
   const temLista = alunos.length > 0;
   const inputRef = useRef<HTMLInputElement>(null);
+  const paginaRef = useRef<HTMLDivElement>(null);
+  const pegaRef = useRef<{ dx: number; dy: number } | null>(null);
 
   const [arquivo, setArquivo] = useState<Arquivo | null>(null);
   const [abrindo, setAbrindo] = useState(false);
   const [encolher, setEncolher] = useState(false);
+  const [posicao, setPosicao] = useState<PosicaoBloco | null>(null);
+  const [arrasto, setArrasto] = useState<PosicaoBloco | null>(null);
+  const [manual, setManual] = useState(false);
+  const [aviso, setAviso] = useState("");
   const [semNome, setSemNome] = useState(temLista ? "2" : "30");
-  const [previa, setPrevia] = useState<string | null>(null);
   const [gerando, setGerando] = useState(false);
   const [pronto, setPronto] = useState<{ url: string; nome: string; copias: number; paginas: number } | null>(null);
   const [erro, setErro] = useState("");
 
-  // prévia: só a última página, na cópia do primeiro aluno
-  useEffect(() => {
-    if (!arquivo) return;
-    let cancelado = false;
-    let url: string | null = null;
-    (async () => {
-      try {
-        const { gerarProvasPdf } = await pdfLib();
-        const primeiro = alunos[0];
-        const bytes = await gerarProvasPdf(
-          arquivo.bytes,
-          prova,
-          [primeiro ? { numero: primeiro.numero, nome: primeiro.nome } : { numero: 0 }],
-          { encolher, soUltimaPagina: true },
-        );
-        if (cancelado) return;
-        url = urlDe(bytes);
-        setPrevia(url);
-      } catch (e) {
-        if (!cancelado) setErro(e instanceof Error ? e.message : "Não consegui montar a prévia.");
-      }
-    })();
-    return () => {
-      cancelado = true;
-      if (url) URL.revokeObjectURL(url);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const info = arquivo?.info;
+  const margemPapel = 4;
+
+  // mapa de tinta como a página está agora (encolhida ou não)
+  const contador = useMemo(() => {
+    if (!arquivo) return null;
+    return new ContadorTinta(encolher ? encolherMapa(arquivo.mapa, arquivo.info.escalaEncolher) : arquivo.mapa);
   }, [arquivo, encolher]);
+
+  const atual = arrasto ?? posicao;
+  const cobertas =
+    contador && info && atual
+      ? contador.contar({ x: atual.x, y: atual.y, largura: info.blocoLargura, altura: info.blocoAltura })
+      : 0;
 
   // o PDF gerado fica obsoleto se mudar o arquivo ou as opções
   useEffect(() => {
@@ -78,17 +89,54 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
       if (p) URL.revokeObjectURL(p.url);
       return null;
     });
-  }, [arquivo, encolher, semNome]);
+  }, [arquivo, encolher, posicao, semNome]);
 
   async function escolher(f: File) {
     setErro("");
+    setAviso("");
     setAbrindo(true);
     try {
       const bytes = await f.arrayBuffer();
-      const { analisarPdf } = await pdfLib();
+      const [{ analisarPdf, gerarPdfBloco, MARGEM_PAPEL }, { desenharPagina }] = await Promise.all([pdfLib(), desenho()]);
       const info = await analisarPdf(bytes, prova);
-      setPrevia(null);
-      setArquivo({ nome: f.name, bytes, info });
+      const pag = await desenharPagina(bytes, PX_POR_MM);
+      const ctx = pag.canvas.getContext("2d")!;
+      const px = ctx.getImageData(0, 0, pag.canvas.width, pag.canvas.height);
+      const mapa = mapaDeTinta(px.data, px.width, px.height, PX_POR_MM);
+
+      const primeiro = alunos[0];
+      const blocoPdf = await gerarPdfBloco(
+        prova,
+        primeiro ? { numero: primeiro.numero, nome: primeiro.nome } : { numero: 0 },
+        info.larguraMm,
+      );
+      const bloco = await desenharPagina(blocoPdf, 10, 0);
+
+      const novo: Arquivo = {
+        nome: f.name,
+        bytes,
+        info,
+        mapa,
+        imagemPagina: pag.canvas.toDataURL("image/png"),
+        imagemBloco: bloco.canvas.toDataURL("image/png"),
+      };
+
+      // lugar automático: espaço livre; se não houver, encolhe a página
+      let enc = false;
+      let lugar = lugarAuto(novo, false, MARGEM_PAPEL);
+      if (!lugar) {
+        lugar = lugarAuto(novo, true, MARGEM_PAPEL);
+        if (lugar) {
+          enc = true;
+          setAviso("Não havia espaço livre — encolhi a última página.");
+        } else {
+          setAviso("Não achei espaço livre. Arraste o gabarito para o melhor lugar.");
+        }
+      }
+      setArquivo(novo);
+      setEncolher(enc);
+      setPosicao(lugar ?? info.posPadrao);
+      setManual(false);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não consegui abrir esse PDF.");
     } finally {
@@ -96,8 +144,55 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
     }
   }
 
-  async function gerar() {
+  function trocarEncolher(v: boolean) {
+    setEncolher(v);
     if (!arquivo) return;
+    if (!manual) {
+      const lugar = lugarAuto(arquivo, v, margemPapel);
+      setPosicao(lugar ?? arquivo.info.posPadrao);
+      setAviso(lugar ? "" : "Não achei espaço livre. Arraste o gabarito para o melhor lugar.");
+    }
+  }
+
+  function voltarAuto() {
+    if (!arquivo) return;
+    setManual(false);
+    let enc = encolher;
+    let lugar = lugarAuto(arquivo, enc, margemPapel);
+    if (!lugar && !enc) {
+      lugar = lugarAuto(arquivo, true, margemPapel);
+      if (lugar) enc = true;
+    }
+    setEncolher(enc);
+    setPosicao(lugar ?? arquivo.info.posPadrao);
+    setAviso(lugar ? "" : "Não achei espaço livre. Arraste o gabarito para o melhor lugar.");
+  }
+
+  // ---- arrastar o bloco na prévia ----
+  function mmDoPonteiro(e: React.PointerEvent): PosicaoBloco | null {
+    const r = paginaRef.current?.getBoundingClientRect();
+    if (!r || !info) return null;
+    return { x: ((e.clientX - r.left) / r.width) * info.larguraMm, y: ((e.clientY - r.top) / r.height) * info.alturaMm };
+  }
+
+  function limitar(p: PosicaoBloco): PosicaoBloco {
+    if (!info) return p;
+    const lim = (v: number, max: number) => Math.min(Math.max(v, margemPapel), Math.max(margemPapel, max));
+    return {
+      x: lim(p.x, info.larguraMm - info.blocoLargura - margemPapel),
+      y: lim(p.y, info.alturaMm - info.blocoAltura - margemPapel),
+    };
+  }
+
+  function soltar(p: PosicaoBloco) {
+    setPosicao(p);
+    setArrasto(null);
+    setManual(true);
+    setAviso("");
+  }
+
+  async function gerar() {
+    if (!arquivo || !posicao) return;
     setErro("");
     setGerando(true);
     try {
@@ -108,14 +203,13 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
         ...Array.from({ length: extras }, () => ({ numero: 0 })),
       ];
       if (copias.length === 0) {
-        setErro("Escolha quantas cópias sem nome imprimir.");
+        setErro("Escolha quantas cópias imprimir.");
         return;
       }
-      const bytes = await gerarProvasPdf(arquivo.bytes, prova, copias, { encolher });
-      const url = urlDe(bytes);
+      const bytes = await gerarProvasPdf(arquivo.bytes, prova, copias, { encolher, posicao });
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       const nome = nomeArquivo(prova);
       setPronto({ url, nome, copias: copias.length, paginas: copias.length * arquivo.info.paginas });
-      // baixa direto; os botões continuam lá para abrir de novo
       const a = document.createElement("a");
       a.href = url;
       a.download = nome;
@@ -129,18 +223,15 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
     }
   }
 
-  const info = arquivo?.info;
   const totalCopias = alunos.length + (Number(semNome) || 0);
+  const pct = (v: number, total: number) => `${(v / total) * 100}%`;
 
   return (
     <div className="grade-impressao">
       <div className="opcoes-impressao">
         <div className="cartao opcao-impressao">
           <h2>Na própria prova</h2>
-          <p>
-            Envie o PDF da sua prova. Cada aluno recebe uma cópia com o nome e o gabarito para pintar no rodapé da
-            última página. O número de páginas não muda.
-          </p>
+          <p>O gabarito sai no rodapé da última página, com o nome do aluno.</p>
 
           <input
             ref={inputRef}
@@ -168,20 +259,19 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
                 <span className="pdf-nome">
                   <b>{arquivo.nome}</b>
                   <small>
-                    {info!.paginas} {info!.paginas === 1 ? "página" : "páginas"} · gabarito ocupa{" "}
-                    {(info!.alturaBlocoMm / 10).toFixed(1).replace(".", ",")} cm no pé da última
+                    {info!.paginas} {info!.paginas === 1 ? "página" : "páginas"}
                   </small>
                 </span>
-                <button className="link-acao" onClick={() => inputRef.current?.click()}>
-                  Trocar
+                <button className="link-acao" disabled={abrindo} onClick={() => inputRef.current?.click()}>
+                  {abrindo ? "Abrindo…" : "Trocar"}
                 </button>
               </div>
 
               <label className="opcao-check">
-                <input type="checkbox" checked={encolher} onChange={(e) => setEncolher(e.target.checked)} />
+                <input type="checkbox" checked={encolher} onChange={(e) => trocarEncolher(e.target.checked)} />
                 <span>
-                  <b>Encolher a última página para abrir espaço</b>
-                  <small>Use se a prova vai até o fim da folha e o gabarito ficou por cima de alguma questão.</small>
+                  <b>Encolher a última página</b>
+                  <small>Se o gabarito cobrir alguma questão.</small>
                 </span>
               </label>
 
@@ -202,8 +292,8 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
               </div>
               <p className="nota-rodape" style={{ margin: "8px 0 0" }}>
                 {temLista
-                  ? `${alunos.length} com nome, na ordem da chamada${Number(semNome) ? `, + ${semNome} sem nome para quem faltar na lista` : ""}.`
-                  : "Sem lista de alunos: as cópias saem sem nome e você escolhe o aluno na correção."}
+                  ? `${alunos.length} com nome${Number(semNome) ? ` + ${semNome} sem nome` : ""}.`
+                  : "Cópias sem nome."}
               </p>
 
               {pronto && (
@@ -230,24 +320,87 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
             </div>
           )}
         </div>
-        <p className="nota-rodape">
-          Na correção, aponte a câmera para o rodapé da última página — os 4 quadrados pretos do gabarito precisam
-          aparecer. Pode imprimir em qualquer tamanho de papel, frente e verso, preto e branco.
-        </p>
       </div>
 
       <div className="previa-pdf" aria-label="Prévia da última página">
-        {previa ? (
+        {arquivo && info && atual ? (
           <>
-            <iframe src={`${previa}#toolbar=0&navpanes=0&view=FitH`} title="Prévia da última página" />
-            <a className="link-acao" href={previa} target="_blank" rel="noopener">
-              Abrir prévia em tela cheia
-            </a>
+            <div
+              className="previa-pagina"
+              ref={paginaRef}
+              style={{ aspectRatio: `${info.larguraMm} / ${info.alturaMm}` }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="previa-conteudo"
+                src={arquivo.imagemPagina}
+                alt="Última página da prova"
+                draggable={false}
+                style={encolher ? { transform: `scale(${info.escalaEncolher})` } : undefined}
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="previa-bloco"
+                src={arquivo.imagemBloco}
+                alt="Gabarito — arraste para mudar o lugar"
+                draggable={false}
+                tabIndex={0}
+                data-cobre={cobertas > 0 || undefined}
+                data-arrastando={!!arrasto || undefined}
+                style={{
+                  left: pct(atual.x, info.larguraMm),
+                  top: pct(atual.y, info.alturaMm),
+                  width: pct(info.blocoLargura, info.larguraMm),
+                }}
+                onPointerDown={(e) => {
+                  const p = mmDoPonteiro(e);
+                  if (!p || !posicao) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  pegaRef.current = { dx: p.x - posicao.x, dy: p.y - posicao.y };
+                  setArrasto(posicao);
+                }}
+                onPointerMove={(e) => {
+                  const pega = pegaRef.current;
+                  const p = pega && mmDoPonteiro(e);
+                  if (!pega || !p) return;
+                  setArrasto(limitar({ x: p.x - pega.dx, y: p.y - pega.dy }));
+                }}
+                onPointerUp={() => {
+                  if (!pegaRef.current) return;
+                  pegaRef.current = null;
+                  if (arrasto) soltar(arrasto);
+                }}
+                onPointerCancel={() => {
+                  pegaRef.current = null;
+                  setArrasto(null);
+                }}
+                onKeyDown={(e) => {
+                  const passo = e.shiftKey ? 5 : 1;
+                  const d = { ArrowLeft: [-passo, 0], ArrowRight: [passo, 0], ArrowUp: [0, -passo], ArrowDown: [0, passo] }[e.key];
+                  if (!d || !posicao) return;
+                  e.preventDefault();
+                  soltar(limitar({ x: posicao.x + d[0], y: posicao.y + d[1] }));
+                }}
+              />
+            </div>
+            <p className="previa-status" data-cobre={cobertas > 0 || undefined} aria-live="polite">
+              {cobertas > 0 ? "O gabarito está cobrindo parte da prova" : "Gabarito em espaço livre"}
+              {manual && (
+                <>
+                  {" · "}
+                  <button className="link-acao" onClick={voltarAuto}>
+                    Lugar automático
+                  </button>
+                </>
+              )}
+            </p>
+            {aviso && <p className="previa-aviso">{aviso}</p>}
+            <p className="previa-dica">Arraste o gabarito para mudar o lugar.</p>
           </>
         ) : (
           <div className="previa-vazia">
             <Icone nome="prova" tamanho={34} />
-            <span>{arquivo ? "Montando a prévia…" : "A prévia da última página aparece aqui."}</span>
+            <span>{abrindo ? "Procurando espaço na última página…" : "A prévia da última página aparece aqui."}</span>
           </div>
         )}
       </div>

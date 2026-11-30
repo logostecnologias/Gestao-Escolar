@@ -395,24 +395,20 @@ export default function ProvaDetalhe() {
         {aba === "cartoes" && (
           <div className="conteudo">
             <h1 className="secao-titulo">Imprimir</h1>
-            <p className="secao-sub">
-              O gabarito vai no pé da sua prova ou num cartão separado — a câmera corrige os dois.
-            </p>
+            <p className="secao-sub">Escolha onde vai o gabarito.</p>
 
             <section className="secao-impressao">
               <ProvaPdf prova={prova} />
             </section>
 
             <section className="secao-impressao">
-            <h2>Ou cartão-resposta separado (A4)</h2>
+            <h2>Ou cartão-resposta separado</h2>
             <div className="grade-impressao">
               <div className="opcoes-impressao">
                 {totalAlunos > 0 && (
                   <div className="cartao opcao-impressao">
                     <h2>Um por aluno</h2>
-                    <p>
-                      {totalAlunos} cartões, cada um com nome e número. Na correção o aluno é reconhecido pelo código.
-                    </p>
+                    <p>Cada cartão sai com nome e número.</p>
                     <button className="btn" onClick={() => setParaImprimir(prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome })))}>
                       <Icone nome="imprimir" tamanho={20} />
                       Imprimir {totalAlunos} cartões
@@ -421,11 +417,7 @@ export default function ProvaDetalhe() {
                 )}
                 <div className="cartao opcao-impressao">
                   <h2>Em branco</h2>
-                  <p>
-                    {totalAlunos > 0
-                      ? "Para aluno novo ou cartão perdido — na correção você escolhe o aluno."
-                      : "O aluno escreve o nome; na correção você digita quem é."}
-                  </p>
+                  <p>{totalAlunos > 0 ? "Para aluno novo ou cartão perdido." : "O aluno escreve o nome."}</p>
                   <div className="linha-brancos">
                     <div className="campo">
                       <label htmlFor="qtd">Quantidade</label>
@@ -441,10 +433,7 @@ export default function ProvaDetalhe() {
                     </button>
                   </div>
                 </div>
-                <p className="nota-rodape">
-                  Dica: imprima em tamanho real (100%) e não dobre o cartão. Preto e branco serve. Os 4 quadrados pretos
-                  dos cantos precisam aparecer.
-                </p>
+                <p className="nota-rodape">Imprima em 100%, sem dobrar o cartão.</p>
               </div>
 
               <div className="previa-folha" aria-label="Prévia do cartão">

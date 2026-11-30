@@ -2,8 +2,10 @@
  * PROVA EM PDF — personaliza o PDF do professor, uma cópia por aluno.
  *
  * Cada cópia ganha:
- *  - na última página, lá embaixo: o bloco de gabarito (bolinhas + marcadores
- *    + código do aluno), o mesmo que o leitor da câmera procura;
+ *  - na última página: o bloco de gabarito (bolinhas + marcadores + código do
+ *    aluno), o mesmo que o leitor da câmera procura. A posição vem da tela
+ *    (espaço livre achado sozinho ou arrastado pelo professor); sem posição,
+ *    vai centralizado no pé da página;
  *  - no topo da primeira página: nome e nº do aluno, pequeno.
  * O número de páginas nunca muda.
  *
@@ -33,16 +35,30 @@ export interface CopiaAluno {
   nome?: string;
 }
 
+/** Canto superior-esquerdo da caixa do bloco (com a folga branca), em mm a partir do topo-esquerdo da página. */
+export interface PosicaoBloco {
+  x: number;
+  y: number;
+}
+
 export interface InfoPdf {
   paginas: number;
   /** Tamanho da última página como aparece na tela, em mm. */
   larguraMm: number;
   alturaMm: number;
-  /** Altura que o bloco ocupa no rodapé (bloco + margens), em mm. */
-  alturaBlocoMm: number;
+  /** Caixa do bloco (com a folga branca), em mm. */
+  blocoLargura: number;
+  blocoAltura: number;
   /** Escala do bloco (1 = tamanho normal; menor só em papel estreito). */
   escalaBloco: number;
+  /** Escala do conteúdo da última página quando "encolher" está ligado. */
+  escalaEncolher: number;
+  /** Onde o bloco vai se ninguém escolher: centralizado no pé da página. */
+  posPadrao: PosicaoBloco;
 }
+
+/** Margem mínima entre a caixa do bloco e a borda do papel. */
+export const MARGEM_PAPEL = 4;
 
 export class ErroPdf extends Error {}
 
@@ -86,13 +102,35 @@ function medidasBloco(molde: Molde, larguraPaginaMm: number) {
   return { escala, reservado };
 }
 
-/** Onde o bloco fica numa página de largura `larguraPt`: canto superior-esquerdo (pt, origem embaixo) e escala. */
-export function posicaoBloco(molde: Molde, larguraPt: number) {
-  const { escala: k } = medidasBloco(molde, larguraPt / MM);
+function posicaoPadrao(molde: Molde, larguraMm: number, alturaMm: number): PosicaoBloco {
+  const { escala: k } = medidasBloco(molde, larguraMm);
+  const bw = (molde.largura + 2 * FOLGA) * k;
+  const bh = (molde.altura + 2 * FOLGA) * k;
+  return { x: (larguraMm - bw) / 2, y: alturaMm - MARGEM_BAIXO - bh };
+}
+
+/** Mantém a caixa do bloco dentro do papel. */
+export function limitarPosicao(p: PosicaoBloco, info: Pick<InfoPdf, "larguraMm" | "alturaMm" | "blocoLargura" | "blocoAltura">): PosicaoBloco {
+  const lim = (v: number, max: number) => Math.min(Math.max(v, MARGEM_PAPEL), Math.max(MARGEM_PAPEL, max));
+  return {
+    x: lim(p.x, info.larguraMm - info.blocoLargura - MARGEM_PAPEL),
+    y: lim(p.y, info.alturaMm - info.blocoAltura - MARGEM_PAPEL),
+  };
+}
+
+/**
+ * Onde o bloco fica numa página (larguraPt × alturaPt): origem do molde em pt
+ * (x0 da esquerda, yTopo de baixo, como o PDF conta) e escala.
+ */
+export function posicaoBloco(molde: Molde, larguraPt: number, alturaPt: number, posicao?: PosicaoBloco) {
+  const larguraMm = larguraPt / MM;
+  const alturaMm = alturaPt / MM;
+  const { escala: k } = medidasBloco(molde, larguraMm);
+  const p = posicao ?? posicaoPadrao(molde, larguraMm, alturaMm);
   return {
     k,
-    x0: (larguraPt - molde.largura * k * MM) / 2,
-    yTopo: (MARGEM_BAIXO + (molde.altura + FOLGA) * k) * MM,
+    x0: (p.x + FOLGA * k) * MM,
+    yTopo: (alturaMm - p.y - FOLGA * k) * MM,
     mm: MM,
   };
 }
@@ -106,7 +144,33 @@ export async function analisarPdf(bytes: ArrayBuffer, prova: DadosProvaPdf): Pro
   if (larguraMm < 90 || alturaMm < 120) throw new ErroPdf("A página do PDF é pequena demais para o gabarito.");
   const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
   const { escala, reservado } = medidasBloco(molde, larguraMm);
-  return { paginas: doc.getPageCount(), larguraMm, alturaMm, alturaBlocoMm: reservado, escalaBloco: escala };
+  return {
+    paginas: doc.getPageCount(),
+    larguraMm,
+    alturaMm,
+    blocoLargura: (molde.largura + 2 * FOLGA) * escala,
+    blocoAltura: (molde.altura + 2 * FOLGA) * escala,
+    escalaBloco: escala,
+    escalaEncolher: Math.max(0.5, 1 - reservado / alturaMm),
+    posPadrao: posicaoPadrao(molde, larguraMm, alturaMm),
+  };
+}
+
+/** Um PDF de uma página só com o bloco (do tamanho da caixa) — para a prévia arrastável. */
+export async function gerarPdfBloco(prova: DadosProvaPdf, copia: CopiaAluno, larguraPaginaMm: number): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await libPdf();
+  const doc = await PDFDocument.create();
+  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
+  const { escala: k } = medidasBloco(molde, larguraPaginaMm);
+  const w = (molde.largura + 2 * FOLGA) * k * MM;
+  const h = (molde.altura + 2 * FOLGA) * k * MM;
+  const pagina = doc.addPage([w, h]);
+  const fontes: Fontes = {
+    normal: await doc.embedFont(StandardFonts.Helvetica),
+    negrito: await doc.embedFont(StandardFonts.HelveticaBold),
+  };
+  desenharBloco(pagina, molde, copia, codigoDaProva(prova.id), FOLGA * k * MM, h - FOLGA * k * MM, k, fontes, rgb);
+  return doc.save();
 }
 
 /** Desenha uma página do original numa página nova (desfaz o /Rotate e, se pedido, encolhe). */
@@ -281,7 +345,7 @@ export async function gerarProvasPdf(
   bytes: ArrayBuffer,
   prova: DadosProvaPdf,
   copias: CopiaAluno[],
-  opcoes: { encolher: boolean; soUltimaPagina?: boolean },
+  opcoes: { encolher: boolean; soUltimaPagina?: boolean; posicao?: PosicaoBloco },
 ): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb, degrees } = await libPdf();
   const orig = await abrir(bytes);
@@ -339,7 +403,7 @@ export async function gerarProvasPdf(
       }
 
       if (ehUltima) {
-        const { x0, yTopo } = posicaoBloco(molde, t.largura);
+        const { x0, yTopo } = posicaoBloco(molde, t.largura, t.altura, opcoes.posicao);
         desenharBloco(pagina, molde, copia, codProva, x0, yTopo, k, fontes, rgb);
       }
     });

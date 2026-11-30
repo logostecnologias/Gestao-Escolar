@@ -556,10 +556,16 @@
 .opcao-impressao h2 {
   font-size: 21px;
 }
+.opcao-impressao h2 {
+  margin-bottom: 14px;
+}
+.opcao-impressao h2 + p {
+  margin-top: -8px;
+}
 .opcao-impressao p {
   margin: 6px 0 16px;
   color: var(--tinta-suave);
-  font-weight: 600;
+  font-weight: 400;
 }
 .linha-brancos {
   display: flex;
@@ -698,17 +704,64 @@
   max-width: 420px;
   margin: 0 auto;
 }
-.previa-pdf iframe {
+.previa-pagina {
+  position: relative;
   width: 100%;
-  aspect-ratio: 210 / 297;
+  overflow: hidden;
   border: 1px solid var(--linha);
   border-radius: 10px;
   box-shadow: var(--sombra-forte);
   background: #fff;
+  user-select: none;
+}
+.previa-conteudo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: top center;
+  pointer-events: none;
+}
+.previa-bloco {
+  position: absolute;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+  outline: 2px dashed var(--presente);
+  outline-offset: 1px;
+  box-shadow: 0 6px 18px rgba(19, 32, 30, 0.18);
+  transition: outline-color 0.15s;
+}
+.previa-bloco[data-arrastando] {
+  cursor: grabbing;
+  box-shadow: 0 12px 28px rgba(19, 32, 30, 0.28);
+}
+.previa-bloco[data-cobre] {
+  outline-color: var(--falta);
+}
+.previa-bloco:focus-visible {
+  outline-style: solid;
+}
+.previa-status {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--presente);
+  text-align: center;
+}
+.previa-status[data-cobre] {
+  color: var(--falta);
+}
+.previa-aviso,
+.previa-dica {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  text-align: center;
 }
 .previa-vazia {
   width: 100%;
-  aspect-ratio: 210 / 297;
+  min-height: 160px;
   border: 2px dashed var(--linha);
   border-radius: 10px;
   display: grid;
