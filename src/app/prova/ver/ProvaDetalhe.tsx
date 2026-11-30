@@ -12,6 +12,7 @@ import { FolhaResposta } from "@/components/prova/FolhaResposta";
 import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
 import { Scanner } from "@/components/prova/Scanner";
 import { ProvaPdf } from "@/components/prova/ProvaPdf";
+import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
 
 type Aba = "gabarito" | "cartoes" | "corrigir" | "notas";
 const ABAS: { chave: Aba; rotulo: string }[] = [
@@ -62,6 +63,7 @@ export default function ProvaDetalhe() {
   // notas
   const [aberto, setAberto] = useState<number | null>(null);
   const [edicao, setEdicao] = useState<string[] | null>(null);
+  const [enviarGeduc, setEnviarGeduc] = useState(false);
 
   const tratar = useCallback(
     (e: unknown) => {
@@ -503,13 +505,31 @@ export default function ProvaDetalhe() {
                 </p>
               </div>
               {respostas.length > 0 && (
-                <button className="btn btn-fantasma btn-auto" onClick={copiarNotas}>
-                  <Icone nome="copiar" tamanho={20} />
-                  Copiar notas
-                </button>
+                <div className="acoes-notas">
+                  <button className="btn btn-fantasma btn-auto" onClick={copiarNotas}>
+                    <Icone nome="copiar" tamanho={20} />
+                    Copiar notas
+                  </button>
+                  {totalAlunos > 0 && (
+                    <button className="btn btn-auto" onClick={() => setEnviarGeduc(true)}>
+                      Enviar ao Geduc
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
+            {enviarGeduc && (
+              <EnviarGeduc
+                provaId={prova.id}
+                valorProva={prova.valor}
+                gabaritoCompleto={gabCompleto}
+                onFechar={() => setEnviarGeduc(false)}
+                onSemSessao={(e) => {
+                  if (e instanceof SemSessao) router.replace("/");
+                }}
+              />
+            )}
             {erro && <div className="alerta alerta-erro">{erro}</div>}
             {!gabCompleto && (
               <div className="alerta alerta-info">

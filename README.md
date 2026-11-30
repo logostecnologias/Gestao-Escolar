@@ -82,6 +82,14 @@ data, e só dias com aula geram chamada.
    marcações, corrige uma leitura duvidosa com um toque e salva.
 5. **Notas**: média, maior/menor, acerto por questão e "Copiar notas" (cola
    direto numa planilha).
+6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o bimestre e em
+   qual sub-avaliação a prova entra (Nota 1…4 — já criadas pela escola no
+   Geduc), confere aluno por aluno e envia. Vai para a tela "Registrar Notas"
+   ([notas.ts](src/lib/geduc/notas.ts)): o `onSave` do Geduc recebe a grade
+   INTEIRA, então o servidor recarrega a grade na hora, reenvia tudo como está
+   e troca só a coluna escolhida; depois relê para conferir. Aluno sem cartão,
+   transferido ou fora do Geduc não vai. O "Fechamento Bimestral" (que leva a
+   média ao boletim) continua sendo feito no Geduc.
 
 O leitor óptico ([omr.ts](src/lib/prova/omr.ts)) roda **no navegador**, sem
 OpenCV: limiar adaptativo → manchas quadradas (os 4 marcadores dos cantos +
