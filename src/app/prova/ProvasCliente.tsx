@@ -178,17 +178,19 @@ export default function ProvasCliente() {
 
           <div className="campo">
             <label htmlFor="disc">Disciplina</label>
-            {disc.length > 1 ? (
-              <select id="disc" value={disciplina} onChange={(e) => setDisciplina(e.target.value)}>
-                {disc.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nome}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input id="disc" value={disc[0]?.nome ?? ""} readOnly />
-            )}
+            <select
+              id="disc"
+              value={disciplina}
+              disabled={disc.length === 0}
+              onChange={(e) => setDisciplina(e.target.value)}
+            >
+              {disc.length === 0 && <option value="">Nenhuma disciplina nesta turma</option>}
+              {disc.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="campo">
@@ -257,9 +259,7 @@ export default function ProvasCliente() {
                 Criar sem lista de alunos
               </button>
             </div>
-          ) : (
-            <p className="nota-rodape">A lista de alunos vem da chamada desse dia no Geduc — cada cartão já sai com o nome.</p>
-          )}
+          ) : null}
 
           <button className="btn" onClick={() => criar(false)} disabled={!!ocupado || !ctx || !disciplina}>
             {ocupado || "Criar prova"}

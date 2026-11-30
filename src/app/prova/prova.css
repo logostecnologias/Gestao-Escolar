@@ -5,7 +5,7 @@
   width: auto;
 }
 .btn-perigo {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 14px;
   color: #b23a28;
   padding: 10px 4px;
@@ -15,7 +15,7 @@
   text-decoration: underline;
 }
 .tag-aviso {
-  color: #8a6410;
+  color: #7a5b00;
   background: var(--ocre-claro);
 }
 .nota-rodape {
@@ -69,7 +69,7 @@
   flex: none;
   width: 46px;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--lousa);
 }
 .passo-num button:active {
@@ -169,7 +169,7 @@
 }
 .cartao-prova .meta {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 .cartao-prova .rodape {
@@ -180,7 +180,7 @@
 }
 .cartao-prova .contagem {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--tinta-suave);
   white-space: nowrap;
 }
@@ -203,7 +203,7 @@
   position: sticky;
   top: var(--topo-h);
   z-index: 20;
-  background: rgba(232, 235, 232, 0.92);
+  background: rgba(250, 247, 240, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--linha);
 }
@@ -221,7 +221,8 @@
 }
 .abas button {
   position: relative;
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -249,7 +250,7 @@
 }
 .abas .cont {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   padding: 1px 7px;
   border-radius: 99px;
   background: var(--presente-claro);
@@ -265,7 +266,7 @@
   border-radius: 14px;
   background: var(--lousa);
   color: var(--giz);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 15px;
   box-shadow: var(--sombra-forte);
   max-width: calc(100vw - 32px);
@@ -339,14 +340,14 @@
 .q-anular {
   margin-left: auto;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--tinta-suave);
   padding: 6px 8px;
   border-radius: 8px;
 }
 .q-anular[aria-pressed="true"] {
   background: var(--ocre-claro);
-  color: #8a6410;
+  color: #7a5b00;
 }
 /* respostas: a certa ganha contorno verde; a marcada fica verde (acertou),
    vermelha (errou) ou lousa (questão ainda sem gabarito) */
@@ -378,8 +379,8 @@
 .q-tag {
   margin-left: auto;
   font-size: 11.5px;
-  font-weight: 800;
-  color: #8a6410;
+  font-weight: 600;
+  color: #7a5b00;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -387,8 +388,153 @@
 .q-tag-neutra {
   color: var(--tinta-suave);
 }
-.linha-valor {
-  max-width: 420px;
+/* ---------- editor de gabarito ---------- */
+.gab-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -4px 0 18px;
+  font-size: 14.5px;
+  color: var(--tinta-suave);
+}
+.gab-status b {
+  color: var(--tinta);
+  font-weight: 600;
+}
+.gab-barra {
+  flex: 1;
+  max-width: 320px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--linha);
+  overflow: hidden;
+}
+.gab-barra > div {
+  height: 100%;
+  background: var(--lousa);
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+.gab-vale {
+  margin-left: auto;
+}
+.gabarito {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  columns: 2 380px;
+  column-gap: 16px;
+}
+.gq {
+  break-inside: avoid;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 10px 10px 10px 12px;
+  margin-bottom: 8px;
+  background: var(--cartao);
+  border: 1.5px solid var(--linha);
+  border-radius: 12px;
+  scroll-margin: 90px 0 120px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.gq[data-atual] {
+  border-color: var(--lousa);
+  box-shadow: 0 0 0 3px rgba(15, 76, 69, 0.1);
+}
+.gq-num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--papel);
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+/* respondida: o número fica grifado */
+.gq[data-feita] .gq-num {
+  background: var(--marca-texto, #ffd43b);
+  color: var(--tinta);
+}
+.gq-letras {
+  display: flex;
+  gap: 8px;
+}
+.gq-letras button {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid var(--linha);
+  background: #fff;
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--tinta);
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+.gq-letras button:hover {
+  border-color: var(--lousa);
+}
+.gq-letras button:active {
+  transform: scale(0.92);
+}
+.gq-letras button[aria-checked="true"] {
+  background: var(--lousa);
+  border-color: var(--lousa);
+  color: var(--giz);
+}
+.gq-anulada {
+  font-size: 14px;
+  color: var(--tinta-suave);
+}
+.gq[data-anulada] .gq-num {
+  text-decoration: line-through;
+}
+.gq-anular {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--tinta-suave);
+}
+.gq-anular:hover {
+  background: rgba(19, 32, 30, 0.06);
+  color: var(--tinta);
+}
+.gq-anular[aria-pressed="true"] {
+  color: var(--lousa);
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .gq {
+    gap: 10px;
+    padding: 8px;
+  }
+  .gq-letras {
+    gap: 6px;
+  }
+  .gq-letras button {
+    width: 42px;
+    height: 42px;
+  }
+  .gq-anular {
+    padding: 0 8px;
+  }
+  .gq-anular-txt {
+    display: none;
+  }
 }
 
 /* cartões */
@@ -444,6 +590,137 @@
   height: auto;
 }
 
+/* prova em PDF */
+.secao-impressao + .secao-impressao {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--linha);
+}
+.secao-impressao > h2 {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+  margin: 0 0 14px;
+}
+.link-acao {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--lousa);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pdf-escolhido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: var(--papel);
+  margin-bottom: 14px;
+}
+.pdf-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 50px;
+  border-radius: 6px;
+  background: var(--falta);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.pdf-nome {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.pdf-nome b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf-nome small,
+.opcao-check small {
+  color: var(--tinta-suave);
+  font-weight: 600;
+  font-size: 13px;
+}
+.opcao-check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 2px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.opcao-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--lousa);
+}
+.opcao-check span {
+  display: grid;
+  gap: 2px;
+}
+.pdf-pronto {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--raio-sm);
+  background: var(--presente-claro);
+  display: grid;
+  gap: 10px;
+}
+.pdf-pronto-acoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pdf-pronto-acoes .btn {
+  background: #fff;
+}
+.previa-pdf {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.previa-pdf iframe {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  box-shadow: var(--sombra-forte);
+  background: #fff;
+}
+.previa-vazia {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  border: 2px dashed var(--linha);
+  border-radius: 10px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--tinta-suave);
+  font-weight: 600;
+}
+
 /* scanner */
 .conteudo-scanner {
   max-width: 640px;
@@ -481,7 +758,7 @@
   position: absolute;
   width: 34px;
   height: 34px;
-  border: 0 solid rgba(240, 199, 102, 0.9);
+  border: 0 solid rgba(255, 212, 59, 0.9);
 }
 .scanner-guia span:nth-child(1) {
   top: 0;
@@ -519,17 +796,17 @@
   padding: 30px;
   text-align: center;
   color: var(--giz);
-  font-weight: 700;
+  font-weight: 600;
 }
 .scanner-pausa {
   position: absolute;
   inset: 0;
-  background: rgba(14, 47, 41, 0.55);
+  background: rgba(10, 53, 48, 0.55);
 }
 .scanner-dica {
   margin: 0;
   text-align: center;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tinta-suave);
   min-height: 1.5em;
 }
@@ -556,7 +833,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(14, 47, 41, 0.45);
+  background: rgba(10, 53, 48, 0.45);
 }
 .painel-dentro {
   width: 100%;
@@ -606,7 +883,7 @@
 }
 .painel-nota span {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 .painel-acoes {
@@ -651,7 +928,7 @@
 }
 .num-prova span {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 .lista-notas {
@@ -683,22 +960,21 @@
   flex: none;
   width: 24px;
   text-align: center;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 13px;
   color: var(--tinta-suave);
 }
 .linha-nota-topo .nome {
   flex: 1;
-  min-width: 0;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .linha-nota-topo .acertos {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 .linha-nota-topo .nota {
@@ -718,8 +994,8 @@
 }
 .linha-nota-topo .pendente {
   font-size: 12.5px;
-  font-weight: 800;
-  color: #9aa8a2;
+  font-weight: 600;
+  color: #9aa39f;
 }
 .linha-nota[data-aberto] .linha-nota-topo .nome {
   white-space: normal;
@@ -753,7 +1029,7 @@
   align-items: center;
   gap: 10px;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .barra-questao .q {
   width: 22px;
@@ -814,5 +1090,17 @@
   .folha-impressa:last-child {
     break-after: auto;
     page-break-after: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .abas-dentro {
+    gap: 2px;
+    padding: 6px 10px;
+  }
+  .abas button {
+    padding: 9px 4px;
+    font-size: 14px;
+    gap: 4px;
   }
 }

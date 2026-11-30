@@ -62,6 +62,7 @@ export interface LayoutCartao {
   cabecalhos: { x: number; y: number; letra: string }[];
   codigo: { x: number; y: number; lado: number }[];
   passoLinha: number;
+  passoAlt: number;
 }
 
 export function xCodigo(i: number): number {
@@ -103,7 +104,7 @@ export function montarLayout(numQuestoes: number, numAlternativas: number): Layo
   }
 
   const codigo = Array.from({ length: TOTAL_BITS }, (_, i) => ({ x: xCodigo(i), y: CODIGO.y, lado: CODIGO.lado }));
-  return { bolinhas, numeros, cabecalhos, codigo, passoLinha: PASSO_LINHA };
+  return { bolinhas, numeros, cabecalhos, codigo, passoLinha: PASSO_LINHA, passoAlt: PASSO_ALT };
 }
 
 /** Código de 4 bits que amarra o cartão à prova (evita corrigir com a prova errada). */
@@ -129,4 +130,132 @@ export function lerCodigo(bits: number[]): { numero: number; codProva: number; p
   for (let i = 0; i < BITS_PROVA; i++) codProva |= (bits[BITS_ALUNO + i] ?? 0) << i;
   const paridade = bits.slice(0, TOTAL_BITS - 1).reduce((s, b) => s ^ b, 0);
   return { numero, codProva, paridadeOk: paridade === (bits[TOTAL_BITS - 1] ?? -1) };
+}
+
+// ==================================================================
+// MOLDES — o que o leitor procura na foto
+// ==================================================================
+
+/**
+ * Um molde descreve uma região com 4 marcadores nos cantos (em mm, origem no
+ * canto superior-esquerdo da própria região) e tudo que há para ler dentro.
+ * O leitor tenta todos os moldes, então a mesma câmera corrige tanto o cartão
+ * A4 quanto o bloco de gabarito impresso no fim da prova.
+ */
+export interface Molde {
+  tipo: "cartao" | "bloco";
+  largura: number;
+  altura: number;
+  marcadores: [number, number][]; // TL, TR, BR, BL
+  ladoMarcador: number;
+  orientacao: { x: number; y: number; lado: number };
+  layout: LayoutCartao;
+}
+
+export function moldeCartao(numQuestoes: number, numAlternativas: number): Molde {
+  return {
+    tipo: "cartao",
+    largura: PAGINA.largura,
+    altura: PAGINA.altura,
+    marcadores: MARCADORES,
+    ladoMarcador: LADO_MARCADOR,
+    orientacao: ORIENTACAO,
+    layout: montarLayout(numQuestoes, numAlternativas),
+  };
+}
+
+/**
+ * BLOCO DE GABARITO — vai no rodapé da última página da prova do professor.
+ *
+ *   ■ ▪  GABARITO · nº 12                      ▪▫▪▪▫▫▪▫▪▪▫▪  ■
+ *        Nome do aluno
+ *        A B C D        A B C D        A B C D
+ *     01 ○ ○ ○ ○     05 ○ ○ ○ ○     09 ○ ○ ○ ○
+ *     …
+ *   ■                                                        ■
+ *
+ * Linhas por coluna: o mínimo possível (ao menos 4), para o bloco ficar baixo
+ * e largo — ele divide a página com a prova.
+ */
+export const BLOCO = {
+  marcador: 5,
+  orient: 3.5,
+  raio: 1.75,
+  passoAlt: 4.8,
+  passoLinha: 4.8,
+  largNumero: 6.5,
+  gapColunas: 3.5,
+  margemX: 9, // do lado de fora até a primeira coluna
+  yLetras: 12,
+  yPrimeira: 16,
+  codigoLado: 2.4,
+  codigoPasso: 3.6,
+  larguraMin: 104,
+  linhasMin: 4,
+};
+
+/** Quantas colunas cabem numa largura (mm) — usado para o bloco não passar da página. */
+function colunasQueCabem(larguraMax: number, alts: number): number {
+  const larg = BLOCO.largNumero + alts * BLOCO.passoAlt;
+  return Math.max(1, Math.floor((larguraMax - 2 * BLOCO.margemX + BLOCO.gapColunas) / (larg + BLOCO.gapColunas)));
+}
+
+export function moldeBloco(numQuestoes: number, numAlternativas: number, larguraMax = 186): Molde {
+  const n = Math.max(1, Math.min(MAX_QUESTOES, numQuestoes));
+  const alts = Math.max(2, Math.min(5, numAlternativas));
+  const maxCols = colunasQueCabem(larguraMax, alts);
+  const linhas = Math.max(Math.min(n, BLOCO.linhasMin), Math.ceil(n / maxCols));
+  const colunas = Math.ceil(n / linhas);
+  const largColuna = BLOCO.largNumero + alts * BLOCO.passoAlt;
+  const largCols = colunas * largColuna + (colunas - 1) * BLOCO.gapColunas;
+  const largura = Math.max(BLOCO.larguraMin, largCols + 2 * BLOCO.margemX);
+  const yUltima = BLOCO.yPrimeira + (linhas - 1) * BLOCO.passoLinha;
+  const altura = yUltima + 4.5;
+  const x0 = largura / 2 - largCols / 2;
+  const m = BLOCO.marcador / 2;
+
+  const bolinhas: Bolinha[][] = [];
+  const numeros: LayoutCartao["numeros"] = [];
+  const cabecalhos: LayoutCartao["cabecalhos"] = [];
+  for (let c = 0; c < colunas; c++) {
+    const xc = x0 + c * (largColuna + BLOCO.gapColunas);
+    for (let a = 0; a < alts; a++) {
+      cabecalhos.push({ x: xc + BLOCO.largNumero + BLOCO.passoAlt * (a + 0.5), y: BLOCO.yLetras, letra: LETRAS[a] });
+    }
+  }
+  for (let q = 0; q < n; q++) {
+    const c = Math.floor(q / linhas);
+    const l = q % linhas;
+    const xc = x0 + c * (largColuna + BLOCO.gapColunas);
+    const y = BLOCO.yPrimeira + l * BLOCO.passoLinha;
+    numeros.push({ questao: q, x: xc + BLOCO.largNumero - 1.6, y });
+    const linha: Bolinha[] = [];
+    for (let a = 0; a < alts; a++) {
+      linha.push({ questao: q, alternativa: a, x: xc + BLOCO.largNumero + BLOCO.passoAlt * (a + 0.5), y, r: BLOCO.raio });
+    }
+    bolinhas.push(linha);
+  }
+
+  // faixa de código na linha dos marcadores de cima, encostada à direita
+  const xFimCodigo = largura - BLOCO.marcador - 3.5 - BLOCO.codigoLado / 2;
+  const codigo = Array.from({ length: TOTAL_BITS }, (_, i) => ({
+    x: xFimCodigo - (TOTAL_BITS - 1 - i) * BLOCO.codigoPasso,
+    y: m,
+    lado: BLOCO.codigoLado,
+  }));
+
+  return {
+    tipo: "bloco",
+    largura,
+    altura,
+    marcadores: [
+      [m, m],
+      [largura - m, m],
+      [largura - m, altura - m],
+      [m, altura - m],
+    ],
+    ladoMarcador: BLOCO.marcador,
+    orientacao: { x: BLOCO.marcador + 3.5 + BLOCO.orient / 2, y: m, lado: BLOCO.orient },
+    layout: { bolinhas, numeros, cabecalhos, codigo, passoLinha: BLOCO.passoLinha, passoAlt: BLOCO.passoAlt },
+  };
 }

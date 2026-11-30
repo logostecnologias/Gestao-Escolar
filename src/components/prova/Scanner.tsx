@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * SCANNER — câmera ao vivo que reconhece o cartão sozinha.
+ * SCANNER — câmera ao vivo que reconhece o gabarito sozinha (cartão A4 ou
+ * bloco no rodapé da prova).
  *
  * Analisa ~8 quadros por segundo numa versão reduzida do vídeo; quando os 4
  * marcadores ficam parados por alguns quadros seguidos, captura o quadro em
@@ -10,7 +11,7 @@
  * a câmera nativa.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { encontrarFolha, lerCartao, paraCinza, type Ponto, type ResultadoLeitura } from "@/lib/prova/omr";
+import { encontrarFolha, lerCartao, moldesDaProva, paraCinza, type Ponto, type ResultadoLeitura } from "@/lib/prova/omr";
 
 const MAX_DETECCAO = 720;
 const MAX_LEITURA = 1600;
@@ -47,7 +48,7 @@ export function Scanner({
   const pausadoRef = useRef(pausado);
   const onLidoRef = useRef(onLido);
   const [estado, setEstado] = useState<"abrindo" | "ao-vivo" | "sem-camera">("abrindo");
-  const [dica, setDica] = useState("Enquadre o cartão inteiro, com os 4 quadrados pretos.");
+  const [dica, setDica] = useState("Enquadre o gabarito com os 4 quadrados pretos aparecendo.");
   const [lendoFoto, setLendoFoto] = useState(false);
 
   pausadoRef.current = pausado;
@@ -119,25 +120,26 @@ export function Scanner({
     if (estado !== "ao-vivo") return;
     let parar = false;
     let timer: ReturnType<typeof setTimeout>;
+    const moldes = moldesDaProva(numQuestoes, numAlternativas);
 
     const passo = () => {
       if (parar) return;
       const v = videoRef.current;
       if (!pausadoRef.current && v && v.readyState >= 2 && v.videoWidth) {
         const { img, esc } = cinzaDe(v, v.videoWidth, v.videoHeight, MAX_DETECCAO, trabalho());
-        const folha = encontrarFolha(img);
+        const folha = encontrarFolha(img, moldes);
         if (!folha) {
           estaveisRef.current = 0;
           ultimoRef.current = null;
-          desenhar(null, esc, "#f0c766");
-          setDica("Enquadre o cartão inteiro, com os 4 quadrados pretos.");
+          desenhar(null, esc, "#ffd43b");
+          setDica("Enquadre o gabarito com os 4 quadrados pretos aparecendo.");
         } else {
           const ant = ultimoRef.current;
           const lim = Math.max(img.largura, img.altura) * 0.02;
           const parado = ant && folha.cantos.every((p, i) => Math.hypot(p.x - ant[i].x, p.y - ant[i].y) < lim);
           estaveisRef.current = parado ? estaveisRef.current + 1 : 1;
           ultimoRef.current = folha.cantos;
-          desenhar(folha.cantos, esc, "#1f9d6b");
+          desenhar(folha.cantos, esc, "#2f9e62");
           setDica("Segure firme…");
 
           if (estaveisRef.current >= QUADROS_ESTAVEIS) {
@@ -145,7 +147,7 @@ export function Scanner({
             const cheio = cinzaDe(v, v.videoWidth, v.videoHeight, MAX_LEITURA, trabalho());
             const r = lerCartao(cheio.img, numQuestoes, numAlternativas);
             if (r) {
-              desenhar(null, 1, "#1f9d6b");
+              desenhar(null, 1, "#2f9e62");
               try {
                 navigator.vibrate?.(60);
               } catch {
@@ -176,7 +178,7 @@ export function Scanner({
       bmp.close?.();
       const r = lerCartao(img, numQuestoes, numAlternativas);
       if (r) onLidoRef.current(r);
-      else setDica("Não achei o cartão nessa foto. Fotografe de cima, com os 4 quadrados pretos aparecendo.");
+      else setDica("Não achei o gabarito nessa foto. Fotografe de cima, com os 4 quadrados pretos aparecendo.");
     } catch {
       setDica("Não consegui abrir essa imagem.");
     } finally {
@@ -198,7 +200,7 @@ export function Scanner({
         {estado === "abrindo" && <div className="scanner-aviso">Abrindo a câmera…</div>}
         {estado === "sem-camera" && (
           <div className="scanner-aviso">
-            Não consegui abrir a câmera aqui. Use o botão abaixo para fotografar o cartão.
+            Não consegui abrir a câmera aqui. Use o botão abaixo para fotografar o gabarito.
           </div>
         )}
         {pausado && estado === "ao-vivo" && <div className="scanner-pausa" />}

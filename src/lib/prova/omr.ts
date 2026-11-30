@@ -14,15 +14,7 @@
  *  4. Homografia (mm → pixel) e amostragem do miolo de cada bolinha,
  *     comparando com o papel ao redor.
  */
-import {
-  LADO_MARCADOR,
-  LETRAS,
-  MARCADORES,
-  ORIENTACAO,
-  lerCodigo,
-  montarLayout,
-  type LayoutCartao,
-} from "./layout";
+import { LETRAS, lerCodigo, moldeBloco, moldeCartao, type LayoutCartao, type Molde } from "./layout";
 
 export interface ImagemCinza {
   dados: Uint8ClampedArray | Uint8Array;
@@ -41,6 +33,8 @@ export type Marcacao = string;
 export interface ResultadoLeitura {
   /** Cantos detectados (na ordem TL, TR, BR, BL do cartão). */
   cantos: Ponto[];
+  /** O que foi lido: o cartão A4 ou o bloco no fim da prova. */
+  tipo: Molde["tipo"];
   respostas: Marcacao[];
   /** Quanto o "preenchimento" de cada questão se destacou (0..1). */
   confianca: number[];
@@ -259,8 +253,6 @@ function escuridao(miolo: number, papel: number): number {
 // 3. Encontrar a folha
 // ------------------------------------------------------------------
 
-const CANONICOS: Ponto[] = MARCADORES.map(([x, y]) => ({ x, y }));
-
 function ordenarHorario(pts: Ponto[]): Ponto[] {
   const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
   const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
@@ -291,41 +283,42 @@ function convexo(p: Ponto[]): boolean {
   return true;
 }
 
-function escuridaoOrientacao(img: ImagemCinza, H: Homografia): number {
-  const miolo = mediaDisco(img, H, ORIENTACAO.x, ORIENTACAO.y, ORIENTACAO.lado * 0.3);
-  const papel = mediaAnel(img, H, ORIENTACAO.x, ORIENTACAO.y, ORIENTACAO.lado * 1.15);
+function escuridaoOrientacao(img: ImagemCinza, H: Homografia, o: Molde["orientacao"]): number {
+  const miolo = mediaDisco(img, H, o.x, o.y, o.lado * 0.3);
+  const papel = mediaAnel(img, H, o.x, o.y, o.lado * 1.15);
   return escuridao(miolo, papel);
 }
 
 export interface Folha {
-  cantos: Ponto[]; // TL, TR, BR, BL do cartão, em pixels
+  cantos: Ponto[]; // TL, TR, BR, BL do molde, em pixels
   H: Homografia; // mm → pixel
+  molde: Molde;
 }
+
+/** Moldes procurados por padrão (só a geometria dos marcadores importa aqui). */
+const MOLDES_PADRAO = [moldeCartao(1, 4)];
 
 /**
  * Procura o cartão na imagem. Devolve null se os 4 marcadores + a orientação
  * não foram encontrados com segurança.
  */
-export function encontrarFolha(img: ImagemCinza): Folha | null {
+export function encontrarFolha(img: ImagemCinza, moldes: Molde[] = MOLDES_PADRAO): Folha | null {
   const { largura: w, altura: h } = img;
   const maior = Math.max(w, h);
-  // o marcador tem 10 mm numa folha de 210 mm: mesmo com a folha ocupando só
-  // 40% do quadro ele passa de ~1,9% do lado maior.
-  const ladoMin = maior * 0.011;
-  const ladoMax = maior * 0.09;
+  // o marcador do cartão tem 10 mm numa folha de 210 mm; o do bloco, 5 mm —
+  // com a página inteira no quadro ainda passa de ~1,4% do lado maior.
+  const ladoMin = maior * 0.009;
+  const ladoMax = maior * 0.11;
   const bin = binarizar(img);
   // o quadradinho de orientação (6 mm) é menor que o limite dos marcadores
   const quadrados = componentes(bin, w, h, ladoMin * ladoMin * 0.25, ladoMax * ladoMax).filter(
-    (c) => c.momento > 0.135 && c.momento < 0.205 && c.isotropia > 0.45,
+    (c) => c.momento > 0.135 && c.momento < 0.205 && c.isotropia > 0.35,
   );
   const cands = quadrados
     .filter((c) => c.n >= ladoMin * ladoMin)
     .sort((a, b) => b.n - a.n)
-    .slice(0, 14);
+    .slice(0, 16);
   if (cands.length < 4) return null;
-
-  const areaMarcador = LADO_MARCADOR * LADO_MARCADOR;
-  const areaOrient = ORIENTACAO.lado * ORIENTACAO.lado;
 
   let melhor: { folha: Folha; erro: number } | null = null;
   const k = cands.length;
@@ -339,49 +332,112 @@ export function encontrarFolha(img: ImagemCinza): Folha | null {
           const ordenado = ordenarHorario(grupo.map((g) => ({ x: g.cx, y: g.cy })));
           if (!convexo(ordenado)) continue;
           const area = areaQuad(ordenado);
-          if (area < w * h * 0.08) continue;
-          // o marcador deve ser pequeno perto da folha (descarta 4 manchas grudadas)
+          if (area < w * h * 0.008) continue;
           const ladoMedio = Math.sqrt(areas.reduce((s, v) => s + v, 0) / 4);
-          if (ladoMedio / Math.sqrt(area) > 0.12) continue;
           const compDe = ordenado.map((p) => grupo.find((g) => g.cx === p.x && g.cy === p.y)!);
 
-          // testa as 4 rotações: só a certa tem o quadradinho de orientação
-          for (let r = 0; r < 4; r++) {
-            const pts = [0, 1, 2, 3].map((i) => ordenado[(i + r) % 4]);
-            const H = homografia(CANONICOS, pts);
-            if (!H) continue;
-            if (escuridaoOrientacao(img, H) < 0.35) continue;
-
-            // consistência: o tamanho de cada marcador tem que bater com o que
-            // a perspectiva prevê naquele ponto (manchas do fundo não batem)
-            let erro = 0;
-            let valido = true;
-            for (let i = 0; i < 4; i++) {
-              const comp = compDe[(i + r) % 4];
-              const [mx, my] = MARCADORES[i];
-              const razao = comp.n / (areaMarcador * escalaArea(H, mx, my));
-              if (razao < 0.45 || razao > 2) {
-                valido = false;
-                break;
-              }
-              erro += Math.abs(Math.log(razao));
-            }
-            if (!valido) continue;
-
-            // e o quadradinho de orientação tem que existir como mancha própria
-            const po = aplicar(H, ORIENTACAO.x, ORIENTACAO.y);
-            const escOrient = escalaArea(H, ORIENTACAO.x, ORIENTACAO.y);
-            const tol = Math.sqrt(escOrient) * 2.5;
-            const orient = quadrados.find(
-              (q) => Math.hypot(q.cx - po.x, q.cy - po.y) < tol && q.n / (areaOrient * escOrient) > 0.4 && q.n / (areaOrient * escOrient) < 2.2,
-            );
-            if (!orient) continue;
-            erro += Math.abs(Math.log(orient.n / (areaOrient * escOrient)));
-
-            if (!melhor || erro < melhor.erro) melhor = { folha: { cantos: pts, H }, erro };
+          for (const molde of moldes) {
+            const cand = testarMolde(img, molde, ordenado, compDe, quadrados, area, ladoMedio);
+            if (cand && (!melhor || cand.erro < melhor.erro)) melhor = cand;
           }
         }
   return melhor?.folha ?? null;
+}
+
+const QUINAS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+];
+
+function testarMolde(
+  img: ImagemCinza,
+  molde: Molde,
+  ordenado: Ponto[],
+  compDe: Componente[],
+  quadrados: Componente[],
+  area: number,
+  ladoMedio: number,
+): { folha: Folha; erro: number } | null {
+  const { marcadores, ladoMarcador, orientacao } = molde;
+  // o cartão ocupa boa parte da foto; o bloco pode ser só uma faixa dela
+  if (molde.tipo === "cartao" && area < img.largura * img.altura * 0.08) return null;
+  // o marcador deve ser pequeno perto do molde (descarta 4 manchas grudadas)
+  const largM = marcadores[1][0] - marcadores[0][0];
+  const altM = marcadores[3][1] - marcadores[0][1];
+  const esperado = ladoMarcador / Math.sqrt(largM * altM);
+  if (ladoMedio / Math.sqrt(area) > esperado * 2.6) return null;
+
+  const canonicos = marcadores.map(([x, y]) => ({ x, y }));
+  const areaMarcador = ladoMarcador * ladoMarcador;
+  const areaOrient = orientacao.lado * orientacao.lado;
+  const meioX = (marcadores[0][0] + marcadores[1][0]) / 2;
+  const meioY = (marcadores[0][1] + marcadores[3][1]) / 2;
+  let melhor: { folha: Folha; erro: number } | null = null;
+
+  // testa as 4 rotações: só a certa tem o quadradinho de orientação
+  for (let r = 0; r < 4; r++) {
+    const pts = [0, 1, 2, 3].map((i) => ordenado[(i + r) % 4]);
+    const H = homografia(canonicos, pts);
+    if (!H) continue;
+
+    // papel é papel: no meio do molde, 1 mm em x e 1 mm em y têm que dar
+    // quase o mesmo tamanho na foto (separa o cartão do bloco, que é largo)
+    const c = aplicar(H, meioX, meioY);
+    const ex = aplicar(H, meioX + 1, meioY);
+    const ey = aplicar(H, meioX, meioY + 1);
+    const anis = Math.abs(Math.log(Math.hypot(ex.x - c.x, ex.y - c.y) / Math.hypot(ey.x - c.x, ey.y - c.y)));
+    if (!(anis < 0.55)) continue;
+
+    if (escuridaoOrientacao(img, H, orientacao) < 0.35) continue;
+
+    // consistência: o tamanho de cada marcador tem que bater com o que
+    // a perspectiva prevê naquele ponto (manchas do fundo não batem)
+    let erro = anis;
+    let valido = true;
+    for (let i = 0; i < 4; i++) {
+      const comp = compDe[(i + r) % 4];
+      const [mx, my] = marcadores[i];
+      const razao = comp.n / (areaMarcador * escalaArea(H, mx, my));
+      if (razao < 0.45 || razao > 2) {
+        valido = false;
+        break;
+      }
+      erro += Math.abs(Math.log(razao));
+    }
+    if (!valido) continue;
+
+    // forma: endireitado, o marcador é QUADRADO — as quinas são pretas. Uma
+    // bolinha pintada tem área parecida, mas as quinas dela são papel.
+    let quinaMin = 1;
+    for (const [mx, my] of [...marcadores, [orientacao.x, orientacao.y] as [number, number]]) {
+      const l = mx === orientacao.x && my === orientacao.y ? orientacao.lado : ladoMarcador;
+      const papel = mediaAnel(img, H, mx, my, l * 1.05);
+      for (const [a, b] of QUINAS) {
+        const v = mediaDisco(img, H, mx + a * l * 0.33, my + b * l * 0.33, l * 0.07);
+        quinaMin = Math.min(quinaMin, escuridao(v, papel));
+      }
+    }
+    if (quinaMin < 0.3) continue;
+    erro += (1 - quinaMin) * 0.5;
+
+    // e o quadradinho de orientação tem que existir como mancha própria
+    const po = aplicar(H, orientacao.x, orientacao.y);
+    const escOrient = escalaArea(H, orientacao.x, orientacao.y);
+    const tol = Math.sqrt(escOrient) * orientacao.lado * 0.4;
+    const orient = quadrados.find(
+      (q) =>
+        Math.hypot(q.cx - po.x, q.cy - po.y) < tol &&
+        q.n / (areaOrient * escOrient) > 0.4 &&
+        q.n / (areaOrient * escOrient) < 2.2,
+    );
+    if (!orient) continue;
+    erro += Math.abs(Math.log(orient.n / (areaOrient * escOrient)));
+
+    if (!melhor || erro < melhor.erro) melhor = { folha: { cantos: pts, H, molde }, erro };
+  }
+  return melhor;
 }
 
 /** Quantos pixels² vale 1 mm² do cartão no ponto (x, y). */
@@ -404,9 +460,12 @@ export function lerRespostas(
   folha: Folha,
   numQuestoes: number,
   numAlternativas: number,
-  layout: LayoutCartao = montarLayout(numQuestoes, numAlternativas),
+  layout: LayoutCartao = folha.molde.tipo === "bloco"
+    ? moldeBloco(numQuestoes, numAlternativas).layout
+    : moldeCartao(numQuestoes, numAlternativas).layout,
 ): ResultadoLeitura {
   const { H } = folha;
+  const meioAlt = layout.passoAlt / 2;
   const respostas: Marcacao[] = [];
   const confianca: number[] = [];
 
@@ -416,7 +475,7 @@ export function lerRespostas(
     const papeis: number[] = [];
     for (const b of linha) {
       papeis.push(pixel(img, aplicar(H, b.x, b.y - meio)), pixel(img, aplicar(H, b.x, b.y + meio)));
-      papeis.push(pixel(img, aplicar(H, b.x + 3.7, b.y - meio)), pixel(img, aplicar(H, b.x + 3.7, b.y + meio)));
+      papeis.push(pixel(img, aplicar(H, b.x + meioAlt, b.y - meio)), pixel(img, aplicar(H, b.x + meioAlt, b.y + meio)));
     }
     papeis.sort((p, q) => q - p);
     const papel = papeis.slice(0, Math.max(3, Math.floor(papeis.length / 2))).reduce((s, v, _, arr) => s + v / arr.length, 0);
@@ -453,12 +512,17 @@ export function lerRespostas(
   });
   const cod = lerCodigo(bits);
 
-  return { cantos: folha.cantos, respostas, confianca, numero: cod.numero, codProva: cod.codProva, paridadeOk: cod.paridadeOk };
+  return { cantos: folha.cantos, tipo: folha.molde.tipo, respostas, confianca, numero: cod.numero, codProva: cod.codProva, paridadeOk: cod.paridadeOk };
 }
 
-/** Atalho: acha a folha e lê. */
+/** Os dois formatos que a prova pode ter: cartão A4 e bloco no fim da prova. */
+export function moldesDaProva(numQuestoes: number, numAlternativas: number): Molde[] {
+  return [moldeCartao(numQuestoes, numAlternativas), moldeBloco(numQuestoes, numAlternativas)];
+}
+
+/** Atalho: acha o cartão (ou o bloco) e lê. */
 export function lerCartao(img: ImagemCinza, numQuestoes: number, numAlternativas: number): ResultadoLeitura | null {
-  const folha = encontrarFolha(img);
+  const folha = encontrarFolha(img, moldesDaProva(numQuestoes, numAlternativas));
   if (!folha) return null;
-  return lerRespostas(img, folha, numQuestoes, numAlternativas);
+  return lerRespostas(img, folha, numQuestoes, numAlternativas, folha.molde.layout);
 }

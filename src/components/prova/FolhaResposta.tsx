@@ -27,7 +27,7 @@ export interface DadosFolha {
   numAlternativas: number;
 }
 
-const FONTE = "Nunito, Arial, Helvetica, sans-serif";
+const FONTE = "Lexend, Arial, Helvetica, sans-serif";
 
 function dataBR(iso: string | null): string {
   if (!iso) return "";
@@ -79,7 +79,7 @@ export function FolhaResposta({
 
       {/* cabeçalho (longe dos cantos) */}
       <text x="105" y="16" textAnchor="middle" fontSize="3.1" fill="#666" letterSpacing="0.4">
-        LOGOS ESCOLA · CARTÃO-RESPOSTA
+        SIEG · CARTÃO-RESPOSTA
       </text>
       <text x="105" y="28.5" textAnchor="middle" fontSize="6.4" fontWeight="700" fill="#111">
         {prova.titulo.length > 40 ? prova.titulo.slice(0, 39) + "…" : prova.titulo}

@@ -1,4 +1,6 @@
-# LOGOS Escola
+# SIEG
+
+**Sistema Integrado de Educação e Gestão**
 
 Uma camada melhor por cima do Geduc (professor.geduc.com.br): a meta é fazer
 **tudo que o Geduc faz, só que mais simples e rápido** para o professor. Cada
@@ -20,7 +22,7 @@ de entrada; conforme são construídos, deixam de ser "em breve".
 | Módulo | Classe Geduc | Status |
 |---|---|---|
 | Frequência (chamada aluno por aluno) | `PresencaList` | ✅ pronto |
-| Provas e Gabaritos (cartão-resposta + correção pela câmera) | — (nosso) | ✅ pronto |
+| Provas e Gabaritos (gabarito no PDF da prova ou cartão + correção pela câmera) | — (nosso) | ✅ pronto |
 | Registrar Notas | `RegNotasForm` | em breve |
 | Conteúdo / Plano de Aula | `ConteudoList` | em breve |
 | Avaliações | `AvaliacaoList` | em breve |
@@ -59,9 +61,18 @@ data, e só dias com aula geram chamada.
 2. **Gabarito**: toque na letra certa de cada questão, ou pinte um cartão em
    branco com as respostas e leia pela câmera. Questão pode ser anulada (todos
    ganham o ponto).
-3. **Cartões**: imprime um cartão A4 por aluno (com nome e nº) e/ou cartões em
-   branco. O desenho é um SVG em milímetros
-   ([FolhaResposta.tsx](src/components/prova/FolhaResposta.tsx)).
+3. **Imprimir** — dois jeitos, a câmera corrige os dois:
+   - **Na própria prova (o normal):** o professor envia o PDF da prova dele e
+     baixa um PDF com uma cópia por aluno. Cada cópia ganha o nome/nº no topo
+     da 1ª página e o **bloco de gabarito no rodapé da última página** — o
+     número de páginas nunca muda. Se a prova vai até o fim da folha, a opção
+     "encolher a última página" reduz o conteúdo dela (colado no topo) para
+     abrir o espaço. Tudo roda no navegador com `pdf-lib`
+     ([pdf.ts](src/lib/prova/pdf.ts), [ProvaPdf.tsx](src/components/prova/ProvaPdf.tsx));
+     o PDF não vai para o servidor e as páginas originais entram uma vez só no
+     arquivo final (40 alunos não viram 40× o tamanho).
+   - **Cartão separado:** um cartão A4 por aluno e/ou em branco. SVG em
+     milímetros ([FolhaResposta.tsx](src/components/prova/FolhaResposta.tsx)).
 4. **Corrigir**: a câmera reconhece o cartão sozinha; o professor confere as
    marcações, corrige uma leitura duvidosa com um toque e salva.
 5. **Notas**: média, maior/menor, acerto por questão e "Copiar notas" (cola
@@ -74,6 +85,13 @@ bolinha. Funciona com a folha torta, de cabeça para baixo ou deitada. Uma faixa
 de 12 bits identifica o aluno (7 bits), a prova (4 bits) e tem paridade. A
 geometria é única em [layout.ts](src/lib/prova/layout.ts) — mudar o cartão é
 mudar só ali.
+
+Cada formato é um **molde** (`moldeCartao`, `moldeBloco`): 4 marcadores, a
+orientação, as bolinhas e o código, em mm relativos aos próprios marcadores. O
+leitor testa todos e fica com o que encaixa — por isso o bloco pode sair em
+qualquer tamanho de papel (A4, Carta, Ofício, A5) e ser fotografado com a
+página inteira ou só o rodapé no quadro. Para não confundir bolinha pintada com
+marcador, o leitor confere que as quinas do marcador, já endireitado, são pretas.
 
 Tabelas: `provas` e `prova_respostas` em [supabase/schema.sql](supabase/schema.sql)
 (rode o arquivo no SQL Editor do Supabase; ele é idempotente).

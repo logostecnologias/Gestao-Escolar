@@ -11,11 +11,12 @@ import { Icone } from "@/components/Icone";
 import { FolhaResposta } from "@/components/prova/FolhaResposta";
 import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
 import { Scanner } from "@/components/prova/Scanner";
+import { ProvaPdf } from "@/components/prova/ProvaPdf";
 
 type Aba = "gabarito" | "cartoes" | "corrigir" | "notas";
 const ABAS: { chave: Aba; rotulo: string }[] = [
   { chave: "gabarito", rotulo: "Gabarito" },
-  { chave: "cartoes", rotulo: "Cartões" },
+  { chave: "cartoes", rotulo: "Imprimir" },
   { chave: "corrigir", rotulo: "Corrigir" },
   { chave: "notas", rotulo: "Notas" },
 ];
@@ -328,14 +329,22 @@ export default function ProvaDetalhe() {
               <div className="cabeca-secao">
                 <div>
                   <h1 className="secao-titulo">Gabarito</h1>
-                  <p className="secao-sub">
-                    {marcadas} de {prova.numQuestoes} marcadas · toque na letra certa de cada questão
-                  </p>
+                  <p className="secao-sub">Toque na letra certa de cada questão.</p>
                 </div>
                 <button className="btn btn-fantasma btn-auto" onClick={() => setLendoGab(true)}>
                   <Icone nome="camera" tamanho={20} />
-                  Ler de um cartão
+                  Ler pela câmera
                 </button>
+              </div>
+
+              <div className="gab-status">
+                <div className="gab-barra" aria-hidden="true">
+                  <div style={{ width: `${(marcadas / prova.numQuestoes) * 100}%` }} />
+                </div>
+                <span>
+                  <b>{marcadas}</b> de {prova.numQuestoes}
+                </span>
+                <span className="gab-vale">vale {formatarNota(prova.valor)} pts</span>
               </div>
 
               {erro && <div className="alerta alerta-erro">{erro}</div>}
@@ -343,7 +352,7 @@ export default function ProvaDetalhe() {
               {lendoGab && (
                 <div className="cartao bloco-scanner">
                   <p className="nota-rodape" style={{ marginTop: 0 }}>
-                    Pinte um cartão em branco com as respostas certas e aponte a câmera.
+                    Pinte um gabarito em branco (cartão ou cópia da prova) com as respostas certas e aponte a câmera.
                   </p>
                   <Scanner
                     numQuestoes={prova.numQuestoes}
@@ -367,24 +376,6 @@ export default function ProvaDetalhe() {
                 }}
               />
 
-              <div className="linha-valor">
-                <div className="campo">
-                  <label htmlFor="valor">A prova vale (pontos)</label>
-                  <input
-                    id="valor"
-                    inputMode="decimal"
-                    value={valor}
-                    onChange={(e) => {
-                      setValor(e.target.value);
-                      setGabSujo(true);
-                    }}
-                  />
-                </div>
-                <p className="nota-rodape">
-                  Questão anulada conta como certa para todos. Questão sem letra não entra na nota.
-                </p>
-              </div>
-
               <button className="btn-perigo" onClick={apagarProva}>
                 Apagar esta prova
               </button>
@@ -403,9 +394,17 @@ export default function ProvaDetalhe() {
         {/* ======================= CARTÕES ======================= */}
         {aba === "cartoes" && (
           <div className="conteudo">
-            <h1 className="secao-titulo">Cartões-resposta</h1>
-            <p className="secao-sub">Imprima em A4. Cada cartão sai com um código que o leitor reconhece sozinho.</p>
+            <h1 className="secao-titulo">Imprimir</h1>
+            <p className="secao-sub">
+              O gabarito vai no pé da sua prova ou num cartão separado — a câmera corrige os dois.
+            </p>
 
+            <section className="secao-impressao">
+              <ProvaPdf prova={prova} />
+            </section>
+
+            <section className="secao-impressao">
+            <h2>Ou cartão-resposta separado (A4)</h2>
             <div className="grade-impressao">
               <div className="opcoes-impressao">
                 {totalAlunos > 0 && (
@@ -452,6 +451,7 @@ export default function ProvaDetalhe() {
                 <FolhaResposta prova={prova} numero={prova.alunos[0]?.numero ?? 0} nome={prova.alunos[0]?.nome} />
               </div>
             </div>
+            </section>
           </div>
         )}
 
@@ -463,8 +463,8 @@ export default function ProvaDetalhe() {
                 <h1 className="secao-titulo">Corrigir</h1>
                 <p className="secao-sub">
                   {totalAlunos > 0
-                    ? `${respostas.length} de ${totalAlunos} corrigidos · aponte a câmera para o cartão`
-                    : `${respostas.length} corrigidos · aponte a câmera para o cartão`}
+                    ? `${respostas.length} de ${totalAlunos} corrigidos · aponte a câmera para o gabarito`
+                    : `${respostas.length} corrigidos · aponte a câmera para o gabarito`}
                 </p>
               </div>
             </div>
