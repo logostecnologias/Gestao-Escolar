@@ -167,8 +167,8 @@ export function moldeCartao(numQuestoes: number, numAlternativas: number): Molde
 /**
  * BLOCO DE GABARITO — vai no rodapé da última página da prova do professor.
  *
- *   ■ ▪  GABARITO · nº 12                      ▪▫▪▪▫▫▪▫▪▪▫▪  ■
- *        Nome do aluno
+ *   ■ ▪  GABARITO              ▪▫▪▪▫▫▪▫▪▪▫▪  ■
+ *        nº 12  Nome do aluno
  *        A B C D        A B C D        A B C D
  *     01 ○ ○ ○ ○     06 ○ ○ ○ ○     11 ○ ○ ○ ○
  *     …
@@ -188,9 +188,11 @@ export const BLOCO = {
   margemX: 9, // do lado de fora até a primeira coluna
   yLetras: 12,
   yPrimeira: 16,
-  codigoLado: 2.4,
-  codigoPasso: 3.6,
-  larguraMin: 104,
+  codigoLado: 2.0,
+  codigoPasso: 2.8,
+  // linha de cima: marcador, orientação, faixa de código, marcador — nada mais.
+  // 5 + 3,5 + 3,5 + 3 + (11 × 2,8 + 2) + 3,5 + 5 ≈ 56,3 mm
+  larguraMin: 58,
   grupo: 5, // questões por bloco da coluna: colunas de 5, 10, 15…
 };
 

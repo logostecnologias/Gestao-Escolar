@@ -311,31 +311,41 @@ function desenharBloco(
     }
   });
 
-  // textos do topo
+  // linha de cima: "GABARITO" só se sobrar espaço entre a orientação e o código
   const xTexto = molde.orientacao.x + molde.orientacao.lado / 2 + 2.5;
   const xFimTexto = molde.layout.codigo[0].x - molde.layout.codigo[0].lado / 2 - 2;
   const tamTitulo = L(2.9);
-  const titulo = caber(f.negrito, `GABARITO${copia.numero ? `  ·  nº ${copia.numero}` : ""}`, tamTitulo, L(xFimTexto - xTexto));
-  const pt = P(xTexto, molde.marcadores[0][1] + 1.05);
-  pagina.drawText(titulo, { x: pt.x, y: pt.y, size: tamTitulo, font: f.negrito, color: cinza(20) });
+  if (f.negrito.widthOfTextAtSize("GABARITO", tamTitulo) <= L(xFimTexto - xTexto)) {
+    const pt = P(xTexto, molde.marcadores[0][1] + 1.05);
+    pagina.drawText("GABARITO", { x: pt.x, y: pt.y, size: tamTitulo, font: f.negrito, color: cinza(20) });
+  }
 
-  const xFimNome = molde.marcadores[1][0] - molde.ladoMarcador / 2 - 2;
-  const pn = P(xTexto, 8.6);
+  // linha de baixo: nº + nome (ou espaço para escrever)
+  const xFimNome = molde.marcadores[1][0] - molde.ladoMarcador / 2 - 1;
+  const tamNome = L(2.7);
+  let x = xTexto;
+  const pn = (xm: number) => P(xm, 8.6);
+  if (copia.numero) {
+    const rot = `nº ${copia.numero}`;
+    pagina.drawText(rot, { ...pn(x), size: tamNome, font: f.negrito, color: cinza(20) });
+    x += f.negrito.widthOfTextAtSize(rot, tamNome) / (k * MM) + 2;
+  }
   if (copia.nome) {
-    const tam = L(2.7);
-    pagina.drawText(caber(f.normal, limpar(f.normal, copia.nome), tam, L(xFimNome - xTexto)), {
-      x: pn.x,
-      y: pn.y,
+    // nome comprido: diminui a letra (até ~2,1 mm) antes de cortar com "…"
+    const nome = limpar(f.normal, copia.nome);
+    const cabe = L(xFimNome - x);
+    const tam = Math.max(L(2.1), Math.min(tamNome, (tamNome * cabe) / f.normal.widthOfTextAtSize(nome, tamNome)));
+    pagina.drawText(caber(f.normal, nome, tam, cabe), {
+      ...pn(x),
       size: tam,
       font: f.normal,
       color: cinza(30),
     });
   } else {
     const tam = L(2.4);
-    pagina.drawText("Nome:", { x: pn.x, y: pn.y, size: tam, font: f.normal, color: cinza(90) });
-    const a = P(xTexto + 9, 8.8);
-    const b = P(xFimNome, 8.8);
-    pagina.drawLine({ start: a, end: b, thickness: L(0.2), color: cinza(160) });
+    pagina.drawText("Nome:", { ...pn(x), size: tam, font: f.normal, color: cinza(90) });
+    const xl = x + f.normal.widthOfTextAtSize("Nome:", tam) / (k * MM) + 1.5;
+    pagina.drawLine({ start: P(xl, 8.8), end: P(xFimNome, 8.8), thickness: L(0.2), color: cinza(160) });
   }
 
   // letras no topo das colunas
