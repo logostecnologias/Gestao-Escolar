@@ -43,8 +43,9 @@ export default function Turmas() {
       <Topo
         trilha={[{ rotulo: "Turmas" }]}
         acao={
-          <button className="btn-fantasma" style={{ width: "auto", padding: "9px 14px", gap: 7 }} onClick={sair}>
-            <Icone nome="sair" tamanho={18} /> Sair
+          <button className="btn-topo" onClick={sair}>
+            <Icone nome="sair" tamanho={18} />
+            Sair
           </button>
         }
       />

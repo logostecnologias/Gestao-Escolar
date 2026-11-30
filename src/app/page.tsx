@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Marca } from "@/components/Marca";
 
+/** O Geduc aceita o ano letivo como texto livre; oferecemos o atual e os três anteriores. */
+const ANO_ATUAL = new Date().getFullYear();
+const ANOS = [0, 1, 2, 3].map((n) => String(ANO_ATUAL - n));
+
 export default function Login() {
   const router = useRouter();
   const [cpf, setCpf] = useState("");
@@ -46,7 +50,7 @@ export default function Login() {
   return (
     <div className="login">
       <aside className="login-heroi">
-        <Marca tom="giz" tamanho={38} />
+        <Marca tom="giz" tamanho={38} nomeCompleto />
         <div>
           <h2>
             A chamada agora é <span className="risco">um toque</span>.
@@ -61,7 +65,7 @@ export default function Login() {
 
       <main className="login-painel">
         <div className="marca-topo">
-          <Marca tamanho={34} />
+          <Marca tamanho={34} nomeCompleto />
         </div>
 
         <div style={{ marginBottom: 26 }}>
@@ -98,22 +102,19 @@ export default function Login() {
 
           <div className="campo">
             <label htmlFor="ano">Ano letivo</label>
-            <input
-              id="ano"
-              inputMode="numeric"
-              value={ano}
-              onChange={(e) => setAno(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            />
+            <select id="ano" value={ano} onChange={(e) => setAno(e.target.value)}>
+              {ANOS.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button className="btn" type="submit" disabled={carregando} style={{ marginTop: 4 }}>
             {carregando ? "Entrando…" : "Entrar"}
           </button>
         </form>
-
-        <p style={{ color: "var(--tinta-suave)", fontSize: 13, marginTop: 20, fontWeight: 600 }}>
-          Sua senha não é guardada — usamos só para entrar no Geduc.
-        </p>
       </main>
     </div>
   );

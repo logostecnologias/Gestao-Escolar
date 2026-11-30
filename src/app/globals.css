@@ -1,47 +1,49 @@
 /* ============================================================
-   LOGOS Escola — identidade "Lousa"
-   Lousa (verde-pinho) + giz + ocre. Cromo escuro, papel claro,
-   ícones monoline próprios, trilha no lugar de "voltar".
+   SIEG — identidade "Giz & Grifo"
+   Lousa (verde) + papel + marca-texto. Tipografia única: Lexend.
+   Ícones monoline próprios, trilha no lugar de "voltar".
    ============================================================ */
 
 :root {
   /* Lousa (cromo escuro: topo, herói, marcação) */
-  --lousa: #133c35;
-  --lousa-2: #0e2f29;
-  --giz: #eef4ec;
-  --giz-suave: #9bbaab;
-  --giz-ocre: #f0c766;
+  --lousa: #0f4c45;
+  --lousa-2: #0a3530;
+  --giz: #faf7f0; /* texto sobre lousa */
+  --giz-suave: #a9c2bc;
+  --giz-ocre: #ffd43b;
 
-  /* Papel (conteúdo) — cinza-giz de lousa apagada */
-  --papel: #e8ebe8;
+  /* Papel (conteúdo) */
+  --papel: #faf7f0;
   --cartao: #ffffff;
-  --tinta: #14302a;
-  --tinta-suave: #596d67;
-  --linha: #d6ddd8;
-  --linha-caderno: rgba(19, 60, 53, 0.055);
+  --tinta: #13201e; /* nanquim */
+  --tinta-suave: #66736f;
+  --linha: #e7e1d3;
+  --linha-caderno: transparent;
 
-  /* Acento da marca */
-  --ocre: #e0a32c;
-  --ocre-escuro: #c58c1c;
-  --ocre-claro: #f8edd4;
+  /* Marca-texto — o grifo. Só destaque e ação; nunca texto sobre papel. */
+  --marca-texto: #ffd43b;
+  --marca-texto-escuro: #f2bf1d;
+  --ocre: #ffd43b;
+  --ocre-escuro: #f2bf1d;
+  --ocre-claro: #fff4c7;
 
   /* Status (presença) */
-  --presente: #1f9d6b;
-  --presente-claro: #d7f0e4;
-  --falta: #d4553f;
-  --falta-claro: #f8e0da;
-  --fj: #e0a32c;
-  --fj-claro: #f8edd4;
+  --presente: #2f9e62;
+  --presente-claro: #dcf0e3;
+  --falta: #d9543a;
+  --falta-claro: #f9e1da;
+  --fj: #ffd43b;
+  --fj-claro: #fff4c7;
 
-  --raio: 18px;
-  --raio-sm: 12px;
-  --sombra: 0 5px 18px rgba(20, 48, 42, 0.08);
-  --sombra-forte: 0 16px 38px rgba(20, 48, 42, 0.16);
+  --raio: 14px;
+  --raio-sm: 10px;
+  --sombra: 0 4px 14px rgba(19, 32, 30, 0.06);
+  --sombra-forte: 0 14px 34px rgba(19, 32, 30, 0.14);
   --gutter: clamp(16px, 4vw, 30px);
   --topo-h: 66px;
 
-  --fonte-titulo: "Fredoka", ui-rounded, "Segoe UI", system-ui, sans-serif;
-  --fonte-corpo: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fonte-titulo: "Lexend", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --fonte-corpo: "Lexend", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * {
@@ -128,9 +130,9 @@ select {
   border-bottom: 1px solid var(--linha);
 }
 .topo-giz {
-  background: transparent;
+  background: var(--lousa);
   backdrop-filter: none;
-  border-bottom: 1px solid rgba(238, 244, 236, 0.14);
+  border-bottom: 1px solid rgba(250, 247, 240, 0.14);
 }
 .topo-centro {
   width: 100%;
@@ -148,12 +150,14 @@ select {
   border-radius: 10px;
 }
 .topo-marca:hover {
-  background: rgba(20, 48, 42, 0.06);
+  background: rgba(19, 32, 30, 0.06);
 }
 .topo-giz .topo-marca:hover {
-  background: rgba(238, 244, 236, 0.1);
+  background: rgba(250, 247, 240, 0.1);
 }
 .topo-acao {
+  flex: none;
+  padding-left: 8px;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -197,7 +201,7 @@ select {
 }
 .trilha-link:hover {
   color: var(--tinta);
-  background: rgba(20, 48, 42, 0.06);
+  background: rgba(19, 32, 30, 0.06);
 }
 .trilha-atual {
   color: var(--tinta);
@@ -207,10 +211,50 @@ select {
 }
 .topo-giz .trilha-link:hover {
   color: var(--giz);
-  background: rgba(238, 244, 236, 0.1);
+  background: rgba(250, 247, 240, 0.1);
 }
 .topo-giz .trilha-atual {
   color: var(--giz);
+}
+
+/* ===== Ação do topo (Sair, Revisar…) ===== */
+.btn-topo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-family: var(--fonte-titulo);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.btn-topo:hover {
+  background: rgba(19, 32, 30, 0.06);
+  color: var(--tinta);
+}
+.btn-topo-contorno {
+  box-shadow: inset 0 0 0 1.5px var(--linha);
+  color: var(--tinta);
+}
+.topo-giz .btn-topo {
+  color: var(--giz-suave);
+}
+.topo-giz .btn-topo:hover {
+  background: rgba(250, 247, 240, 0.1);
+  color: var(--giz);
+}
+.topo-giz .btn-topo-contorno {
+  box-shadow: inset 0 0 0 1.5px rgba(250, 247, 240, 0.28);
+  color: var(--giz);
+}
+@media (max-width: 520px) {
+  .btn-topo .rotulo-largo {
+    display: none;
+  }
 }
 
 /* ===== Botões ===== */
@@ -227,7 +271,7 @@ select {
   font-weight: 600;
   background: var(--lousa);
   color: var(--giz);
-  box-shadow: 0 5px 14px rgba(19, 60, 53, 0.28);
+  box-shadow: 0 5px 14px rgba(15, 76, 69, 0.28);
   transition: transform 0.1s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 .btn:hover {
@@ -235,7 +279,7 @@ select {
 }
 .btn:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 8px rgba(19, 60, 53, 0.28);
+  box-shadow: 0 2px 8px rgba(15, 76, 69, 0.28);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -244,8 +288,8 @@ select {
 }
 .btn-ocre {
   background: var(--ocre);
-  color: #3a2a06;
-  box-shadow: 0 5px 14px rgba(224, 163, 44, 0.4);
+  color: var(--tinta);
+  box-shadow: 0 5px 14px rgba(242, 191, 29, 0.4);
 }
 .btn-ocre:hover {
   background: var(--ocre-escuro);
@@ -267,7 +311,7 @@ select {
 }
 .campo label {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
   color: var(--tinta);
   margin-bottom: 7px;
@@ -284,15 +328,28 @@ select {
   color: var(--tinta);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.campo select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 46px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230f4c45' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  text-overflow: ellipsis;
+}
+.campo select:hover {
+  border-color: #cfc7b4;
+}
 .campo input::placeholder {
-  color: #9aa8a2;
+  color: #9aa39f;
   font-weight: 500;
 }
 .campo input:focus,
 .campo select:focus {
   outline: none;
   border-color: var(--lousa);
-  box-shadow: 0 0 0 4px rgba(19, 60, 53, 0.1);
+  box-shadow: 0 0 0 4px rgba(15, 76, 69, 0.1);
 }
 .campo input[readonly] {
   background: var(--papel);
@@ -311,7 +368,7 @@ select {
   padding: 13px 16px;
   border-radius: var(--raio-sm);
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 16px;
 }
 .alerta-erro {
@@ -320,7 +377,7 @@ select {
 }
 .alerta-info {
   background: var(--ocre-claro);
-  color: #8a6410;
+  color: #7a5b00;
 }
 .secao-titulo {
   font-size: clamp(27px, 5vw, 36px);
@@ -329,7 +386,7 @@ select {
 .secao-sub {
   color: var(--tinta-suave);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 400;
   margin: 0 0 26px;
 }
 
@@ -348,37 +405,56 @@ select {
   flex-direction: column;
   justify-content: space-between;
   color: var(--giz);
-  background: radial-gradient(circle at 22% 18%, #1c5349 0, transparent 55%),
-    linear-gradient(160deg, var(--lousa) 0%, var(--lousa-2) 100%);
+  background: var(--lousa);
   overflow: hidden;
 }
 .login-heroi::after {
   content: "";
   position: absolute;
   inset: 22px;
-  border: 2px solid rgba(238, 244, 236, 0.16);
+  border: 2px solid rgba(250, 247, 240, 0.16);
   border-radius: 20px;
   pointer-events: none;
+  display: none;
 }
 .login-heroi h2 {
   color: var(--giz);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   font-size: clamp(32px, 3vw, 46px);
   line-height: 1.12;
-  max-width: 13ch;
+  max-width: 15ch;
   position: relative;
 }
-.login-heroi .risco {
-  color: #fff;
+.login-heroi .risco,
+.grifo {
+  /* o grifo da marca: pontas chanfradas e tinta mais escura nas bordas */
+  position: relative;
+  z-index: 0;
   white-space: nowrap;
-  /* grifo de marca-texto ocre, da base até ~40% da altura */
-  background-image: linear-gradient(transparent 58%, rgba(224, 163, 44, 0.6) 58%, rgba(224, 163, 44, 0.6) 92%, transparent 92%);
-  padding: 0 2px;
+  color: var(--tinta);
+}
+.login-heroi .risco::before,
+.grifo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -0.1em;
+  right: -0.12em;
+  top: 0.5em;
+  bottom: -0.02em;
+  background: linear-gradient(
+    90deg,
+    var(--marca-texto-escuro) 0 0.14em,
+    var(--marca-texto) 0.14em calc(100% - 0.14em),
+    var(--marca-texto-escuro) calc(100% - 0.14em)
+  );
+  clip-path: polygon(0 18%, 100% 0, 100% 82%, 0 100%);
 }
 .login-heroi p {
   color: var(--giz-suave);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 300;
   max-width: 36ch;
   position: relative;
 }
@@ -460,7 +536,7 @@ select {
 }
 .turma .rotulo {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tinta-suave);
@@ -495,7 +571,7 @@ select {
   border-radius: var(--raio);
   box-shadow: var(--sombra);
   text-align: left;
-  min-height: 158px;
+  min-height: 0;
   overflow: hidden;
   transition: transform 0.12s ease, box-shadow 0.18s ease;
 }
@@ -561,7 +637,7 @@ select {
   display: inline-flex;
   align-items: center;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 4px 10px;
@@ -572,7 +648,7 @@ select {
   background: var(--papel);
 }
 .tag-nova {
-  color: #3a2a06;
+  color: var(--tinta);
   background: var(--ocre);
 }
 
@@ -580,11 +656,11 @@ select {
    MARCAÇÃO — o quadro-negro (um aluno por vez)
    ============================================================ */
 .marcacao {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 50% -5%, #1c5349 0, transparent 58%),
-    linear-gradient(172deg, var(--lousa) 0%, var(--lousa-2) 100%);
+  background: var(--lousa);
   color: var(--giz);
 }
 .progresso {
@@ -592,28 +668,39 @@ select {
   max-width: 640px;
   height: 8px;
   border-radius: 99px;
-  background: rgba(238, 244, 236, 0.16);
+  background: rgba(250, 247, 240, 0.16);
   overflow: hidden;
   margin: 12px auto 0;
 }
 .progresso > div {
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--ocre), var(--giz-ocre));
+  background: var(--marca-texto);
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .palco {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
-  gap: 18px;
-  padding: var(--gutter);
+  gap: clamp(10px, 2vh, 18px);
+  padding: clamp(12px, 2.4vh, 24px) var(--gutter) clamp(14px, 3vh, 28px);
+}
+/* a caixa do nome ocupa o que sobrar — o tamanho da letra é calculado para
+   caber o nome mais longo da turma, e vale igual para todos */
+.nome-caixa {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
 }
 .contador {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 14px;
   letter-spacing: 0.04em;
   color: var(--giz-suave);
@@ -621,12 +708,20 @@ select {
 .nome-aluno {
   font-family: var(--fonte-titulo);
   font-weight: 500;
-  font-size: clamp(38px, 9vw, 76px);
-  line-height: 1.06;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
   color: var(--giz);
-  margin: 4px 0 14px;
-  max-width: 15ch;
+  margin: 0;
+  max-width: 100%;
+  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.nome-medida {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  left: 0;
+  top: 0;
 }
 .nome-aluno.escreve {
   animation: giz-escreve 0.45s ease both;
@@ -644,6 +739,7 @@ select {
   }
 }
 .opcoes-marcar {
+  flex: none;
   display: grid;
   gap: 12px;
   width: 100%;
@@ -677,7 +773,7 @@ select {
 .opcao small {
   font-family: var(--fonte-corpo);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.85;
   margin-top: 3px;
 }
@@ -691,26 +787,37 @@ select {
 }
 .opcao-fj {
   background: var(--fj);
-  color: #3d2a04;
-  box-shadow: 0 6px 16px rgba(224, 163, 44, 0.35);
+  color: var(--tinta);
+  box-shadow: 0 6px 16px rgba(242, 191, 29, 0.35);
 }
 /* a opção que já está marcada para este aluno */
 .opcao[data-ativo] {
   border-color: var(--giz);
-  box-shadow: 0 0 0 4px rgba(238, 244, 236, 0.22);
+  box-shadow: 0 0 0 4px rgba(250, 247, 240, 0.22);
+}
+@media (max-height: 720px) {
+  .opcao {
+    min-height: 58px;
+    padding: 10px 16px;
+    font-size: 19px;
+  }
+  .opcoes-marcar {
+    gap: 9px;
+  }
 }
 @media (hover: hover) {
   .opcao-p:hover {
-    background: #1a8a5d;
+    background: #288a55;
   }
   .opcao-a:hover {
-    background: #c04733;
+    background: #c2462e;
   }
   .opcao-fj:hover {
     background: var(--ocre-escuro);
   }
 }
 .navega-marcar {
+  flex: none;
   display: flex;
   gap: 11px;
   width: 100%;
@@ -721,13 +828,13 @@ select {
   padding: 13px 10px;
 }
 .marcacao .btn-fantasma {
-  background: rgba(238, 244, 236, 0.07);
-  border-color: rgba(238, 244, 236, 0.2);
+  background: rgba(250, 247, 240, 0.07);
+  border-color: rgba(250, 247, 240, 0.2);
   color: var(--giz);
 }
 .marcacao .btn-fantasma:hover {
-  background: rgba(238, 244, 236, 0.14);
-  border-color: rgba(238, 244, 236, 0.35);
+  background: rgba(250, 247, 240, 0.14);
+  border-color: rgba(250, 247, 240, 0.35);
 }
 
 /* ============================================================
@@ -779,7 +886,7 @@ select {
 .num small {
   display: block;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 .lista-revisao {
@@ -808,19 +915,18 @@ select {
 .linha-aluno .ordem {
   flex: none;
   width: 24px;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 13px;
   color: var(--tinta-suave);
   text-align: center;
 }
 .linha-aluno .nome {
   flex: 1;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 15px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .toggle {
   display: flex;
@@ -860,7 +966,8 @@ select {
   position: sticky;
   bottom: 0;
   padding: 16px var(--gutter) calc(18px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--papel) 66%, transparent);
+  background: var(--papel);
+  border-top: 1px solid var(--linha);
 }
 .barra-fixa .dentro {
   max-width: 1060px;
@@ -911,5 +1018,32 @@ select {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* ===== Telas estreitas: a trilha mostra só as duas últimas etapas ===== */
+@media (max-width: 640px) {
+  .trilha-item:not(:nth-last-child(-n + 2)) {
+    display: none;
+  }
+  .trilha-atual {
+    max-width: 46vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 420px) {
+  .linha-aluno {
+    gap: 8px;
+  }
+  .linha-aluno .nome {
+    font-size: 14px;
+  }
+  .toggle {
+    padding: 2px;
+    gap: 2px;
+  }
+  .toggle button {
+    padding: 8px 9px;
   }
 }

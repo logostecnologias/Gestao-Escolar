@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AlunoDia, ContextoRegistro, Disciplina, Registro } from "@/lib/geduc/tipos";
 import { Topo } from "@/components/Topo";
@@ -32,6 +32,60 @@ function isoParaBR(iso: string): string {
   const [a, m, d] = iso.split("-");
   return `${d}/${m}/${a}`;
 }
+/**
+ * Tamanho único do nome na chamada: o maior que faz o nome MAIS LONGO da turma
+ * caber na caixa, sem quebrar palavra no meio. Todos os alunos usam o mesmo
+ * tamanho — nada de nome curto gigante e nome longo estourando a tela.
+ */
+function useTamanhoNome(
+  nomes: string[],
+  caixaRef: React.RefObject<HTMLDivElement | null>,
+  medidaRef: React.RefObject<HTMLDivElement | null>,
+  ativo: boolean,
+): number {
+  const [tam, setTam] = useState(44);
+  useLayoutEffect(() => {
+    if (!ativo || nomes.length === 0) return;
+    const caixa = caixaRef.current;
+    const medida = medidaRef.current;
+    if (!caixa || !medida) return;
+    let vivo = true;
+
+    const calcular = () => {
+      const W = caixa.clientWidth;
+      const H = caixa.clientHeight;
+      if (!W || !H) return;
+      medida.style.width = `${W}px`;
+      const cabe = (px: number) => {
+        medida.style.fontSize = `${px}px`;
+        for (const n of nomes) {
+          medida.textContent = n;
+          if (medida.scrollHeight > H || medida.scrollWidth > W) return false;
+        }
+        return true;
+      };
+      let lo = 18;
+      let hi = Math.min(92, H) + 1;
+      while (hi - lo > 1) {
+        const meio = (lo + hi) >> 1;
+        if (cabe(meio)) lo = meio;
+        else hi = meio;
+      }
+      if (vivo) setTam(lo);
+    };
+
+    calcular();
+    document.fonts?.ready.then(() => vivo && calcular());
+    const ro = new ResizeObserver(calcular);
+    ro.observe(caixa);
+    return () => {
+      vivo = false;
+      ro.disconnect();
+    };
+  }, [nomes, ativo, caixaRef, medidaRef]);
+  return tam;
+}
+
 export default function ChamadaCliente() {
   const router = useRouter();
   const params = useSearchParams();
@@ -64,6 +118,11 @@ export default function ChamadaCliente() {
   const [idBimestre, setIdBimestre] = useState("");
   // trava os botões durante a pausa entre um aluno e outro (evita toque duplo pular aluno)
   const travaRef = useRef(false);
+  // tamanho padronizado do nome na tela de marcação
+  const caixaNomeRef = useRef<HTMLDivElement>(null);
+  const medidaNomeRef = useRef<HTMLDivElement>(null);
+  const nomes = useMemo(() => alunos.map((a) => a.nome), [alunos]);
+  const tamNome = useTamanhoNome(nomes, caixaNomeRef, medidaNomeRef, fase === "marcar");
 
   // ----- 1) abrir registro da turma -----
   useEffect(() => {
@@ -267,23 +326,22 @@ export default function ChamadaCliente() {
 
         {erro && <div className="alerta alerta-erro">{erro}</div>}
 
-        {disc.length > 1 ? (
-          <div className="campo">
-            <label>Disciplina</label>
-            <select value={disciplina} onChange={(e) => setDisciplina(e.target.value)}>
-              {disc.map((d: Disciplina) => (
-                <option key={d.id} value={d.id}>
-                  {d.nome}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : (
-          <div className="campo">
-            <label>Disciplina</label>
-            <input value={disc[0]?.nome ?? ""} readOnly />
-          </div>
-        )}
+        <div className="campo">
+          <label htmlFor="disciplina">Disciplina</label>
+          <select
+            id="disciplina"
+            value={disciplina}
+            disabled={disc.length === 0}
+            onChange={(e) => setDisciplina(e.target.value)}
+          >
+            {disc.length === 0 && <option value="">Nenhuma disciplina nesta turma</option>}
+            {disc.map((d: Disciplina) => (
+              <option key={d.id} value={d.id}>
+                {d.nome}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="campo">
           <label>Dia da aula</label>
@@ -312,11 +370,8 @@ export default function ChamadaCliente() {
           tom="giz"
           trilha={[{ rotulo: nomeTurma, href: rotaHub }, { rotulo: "Chamada" }]}
           acao={
-            <button
-              className="btn-fantasma"
-              style={{ width: "auto", padding: "9px 14px" }}
-              onClick={() => setFase("revisao")}
-            >
+            <button className="btn-topo btn-topo-contorno" onClick={() => setFase("revisao")}>
+              <Icone nome="presente" tamanho={17} />
               Revisar
             </button>
           }
@@ -330,8 +385,11 @@ export default function ChamadaCliente() {
           <span className="contador">
             Aluno {idx + 1} de {total}
           </span>
-          <div className="nome-aluno escreve" key={idx}>
-            {aluno.nome}
+          <div className="nome-caixa" ref={caixaNomeRef} style={{ position: "relative" }}>
+            <div className="nome-aluno escreve" key={idx} style={{ fontSize: tamNome }}>
+              {aluno.nome}
+            </div>
+            <div className="nome-aluno nome-medida" ref={medidaNomeRef} aria-hidden="true" style={{ overflowWrap: "normal" }} />
           </div>
 
           <div className="opcoes-marcar">
@@ -383,22 +441,15 @@ export default function ChamadaCliente() {
         <Topo
           trilha={[{ rotulo: nomeTurma, href: rotaHub }, { rotulo: "Revisar" }]}
           acao={
-            <button
-              className="btn-fantasma"
-              style={{ width: "auto", padding: "9px 14px" }}
-              onClick={() => setFase("marcar")}
-            >
-              Voltar à chamada
+            <button className="btn-topo" onClick={() => setFase("marcar")}>
+              Voltar<span className="rotulo-largo">&nbsp;à chamada</span>
             </button>
           }
         />
 
         <div className="conteudo">
           <h1 className="secao-titulo">Confira e envie</h1>
-          <p className="secao-sub">
-            Toque para corrigir (P presente · A ausente · FJ falta justificada). Nada vai ao Geduc
-            até você enviar.
-          </p>
+          <p className="secao-sub">Toque para corrigir.</p>
 
           {erro && <div className="alerta alerta-erro">{erro}</div>}
 

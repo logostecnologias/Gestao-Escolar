@@ -22,8 +22,9 @@ function Hub() {
       <Topo trilha={[{ rotulo: "Turmas", href: "/turmas" }, { rotulo: nomeTurma }]} />
 
       <div className="conteudo">
-        <h1 className="secao-titulo">O que vamos fazer?</h1>
-        <p className="secao-sub">Tudo do Geduc, aqui — começando pela chamada.</p>
+        <h1 className="secao-titulo" style={{ marginBottom: 24 }}>
+          O que vamos fazer?
+        </h1>
 
         <div className="grade-modulos">
           {MODULOS.map((m) => (
@@ -38,7 +39,6 @@ function Hub() {
                 <Icone nome={m.icone} tamanho={26} />
               </span>
               <span className="nome">{m.nome}</span>
-              <span className="desc">{m.descricao}</span>
               <span className="rodape">
                 {m.pronto ? (
                   <>
