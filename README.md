@@ -90,7 +90,7 @@ data, e só dias com aula geram chamada.
    e troca só a coluna escolhida; depois relê para conferir. Aluno sem cartão,
    transferido ou fora do Geduc não vai. O "Fechamento Bimestral" (que leva a
    média ao boletim) continua sendo feito no Geduc.
-7. **Relatórios** (aba Notas): distribuição das notas em 5 faixas, quantos
+7. **Análise** (aba própria, ao lado de Notas): destaque das questões em que a turma mais errou, distribuição das notas em 5 faixas, quantos
    ficaram abaixo da média da escola (**7**, constante `MEDIA_ESCOLA` em
    [relatorio.ts](src/lib/prova/relatorio.ts)), e a **análise por questão** —
    quantos marcaram cada letra, a alternativa errada que mais confundiu,

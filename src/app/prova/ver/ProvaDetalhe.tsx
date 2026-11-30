@@ -17,12 +17,13 @@ import { AnaliseQuestoes, DistribuicaoNotas } from "@/components/prova/AnaliseQu
 import { MEDIA_ESCOLA, abaixoDaMedia, gerarCsv, mediaDaProva, nomeArquivo, planilhaDaProva, resumirNotas } from "@/lib/prova/relatorio";
 import { baixarTexto } from "@/lib/prova/baixar";
 
-type Aba = "gabarito" | "cartoes" | "corrigir" | "notas";
+type Aba = "gabarito" | "cartoes" | "corrigir" | "notas" | "analise";
 const ABAS: { chave: Aba; rotulo: string }[] = [
   { chave: "gabarito", rotulo: "Gabarito" },
   { chave: "cartoes", rotulo: "Imprimir" },
   { chave: "corrigir", rotulo: "Corrigir" },
   { chave: "notas", rotulo: "Notas" },
+  { chave: "analise", rotulo: "Análise" },
 ];
 
 /** Cartão lido esperando o professor conferir e salvar. */
@@ -307,6 +308,34 @@ export default function ProvaDetalhe() {
   const gabCompleto = marcadas === prova.numQuestoes;
   const totalAlunos = prova.alunos.length;
 
+  // os 4 números do topo (aba Notas e aba Análise)
+  const resumoCards = estatisticas && (
+                <div className="resumo-provas">
+                  <div className="num-prova">
+                    <b>
+                      {respostas.length}
+                      {totalAlunos > 0 && <small>/{totalAlunos}</small>}
+                    </b>
+                    <span>corrigidos</span>
+                  </div>
+                  <div className="num-prova">
+                    <b>{formatarNota(Math.round(estatisticas.media * 10) / 10)}</b>
+                    <span>média da turma</span>
+                  </div>
+                  <div className="num-prova" data-alerta={estatisticas.abaixo > 0 || undefined}>
+                    <b>{estatisticas.abaixo}</b>
+                    <span>abaixo de {formatarNota(mediaDaProva(valorNum))}{valorNum !== 10 ? ` (${formatarNota(MEDIA_ESCOLA)} em 10)` : ""}</span>
+                  </div>
+                  <div className="num-prova">
+                    <b>
+                      {formatarNota(estatisticas.maior)}
+                      <small> · {formatarNota(estatisticas.menor)}</small>
+                    </b>
+                    <span>maior · menor</span>
+                  </div>
+                </div>
+  );
+
   return (
     <>
       <div className="tela nao-imprime">
@@ -559,30 +588,7 @@ export default function ProvaDetalhe() {
               </div>
             ) : (
               <>
-                <div className="resumo-provas">
-                  <div className="num-prova">
-                    <b>
-                      {respostas.length}
-                      {totalAlunos > 0 && <small>/{totalAlunos}</small>}
-                    </b>
-                    <span>corrigidos</span>
-                  </div>
-                  <div className="num-prova">
-                    <b>{formatarNota(Math.round(estatisticas.media * 10) / 10)}</b>
-                    <span>média da turma</span>
-                  </div>
-                  <div className="num-prova" data-alerta={estatisticas.abaixo > 0 || undefined}>
-                    <b>{estatisticas.abaixo}</b>
-                    <span>abaixo de {formatarNota(mediaDaProva(valorNum))}{valorNum !== 10 ? ` (${formatarNota(MEDIA_ESCOLA)} em 10)` : ""}</span>
-                  </div>
-                  <div className="num-prova">
-                    <b>
-                      {formatarNota(estatisticas.maior)}
-                      <small> · {formatarNota(estatisticas.menor)}</small>
-                    </b>
-                    <span>maior · menor</span>
-                  </div>
-                </div>
+                {resumoCards}
 
                 <div className="lista-notas">
                   {(totalAlunos > 0
@@ -646,7 +652,39 @@ export default function ProvaDetalhe() {
                   })}
                 </div>
 
-                <DistribuicaoNotas notas={notasDaTurma} valor={valorNum} />
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ======================= ANÁLISE ======================= */}
+        {aba === "analise" && (
+          <div className="conteudo">
+            <div className="cabeca-secao">
+              <div>
+                <h1 className="secao-titulo">Análise</h1>
+                <p className="secao-sub">Como a turma foi na prova e em quais questões mais errou.</p>
+              </div>
+            </div>
+            {!gabCompleto && (
+              <div className="alerta alerta-info">
+                Gabarito incompleto ({marcadas}/{prova.numQuestoes}): a análise conta só as questões com resposta definida.
+              </div>
+            )}
+            {respostas.length === 0 || !estatisticas ? (
+              <div className="vazio">
+                <span className="vazio-icone">
+                  <Icone nome="camera" tamanho={34} />
+                </span>
+                <h2>Nenhum cartão corrigido</h2>
+                <p>A análise aparece quando houver cartões corrigidos.</p>
+                <button className="btn btn-auto" onClick={() => trocarAba("corrigir")}>
+                  Corrigir agora
+                </button>
+              </div>
+            ) : (
+              <>
+                {resumoCards}
                 <AnaliseQuestoes
                   gabarito={gab}
                   numAlternativas={prova.numAlternativas}
@@ -654,6 +692,7 @@ export default function ProvaDetalhe() {
                   respostas={respostas}
                   nomes={nomes}
                 />
+                <DistribuicaoNotas notas={notasDaTurma} valor={valorNum} />
               </>
             )}
           </div>

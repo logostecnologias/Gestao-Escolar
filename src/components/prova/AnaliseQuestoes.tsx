@@ -71,6 +71,23 @@ export function AnaliseQuestoes({
     return [...analise].sort((a, b) => (a.acertoPct ?? 101) - (b.acertoPct ?? 101) || a.q - b.q);
   }, [analise, ordem]);
   const comAlerta = analise.filter((a) => a.alertas.some((x) => x.tipo !== "dificil")).length;
+  /** até 5 questões com menos acerto (só as que têm resposta certa e não foram 100%) */
+  const piores = useMemo(
+    () =>
+      analise
+        .filter((a) => a.acertoPct !== null && a.gabarito !== ANULADA && a.acertoPct < 100)
+        .sort((a, b) => a.acertoPct! - b.acertoPct! || a.q - b.q)
+        .slice(0, 5),
+    [analise],
+  );
+
+  function irPara(q: number) {
+    setAberta(q);
+    // espera o React abrir a questão antes de rolar
+    requestAnimationFrame(() =>
+      document.getElementById(`questao-${q}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }
 
   if (respostas.length === 0) return null;
 
@@ -92,6 +109,27 @@ export function AnaliseQuestoes({
           </button>
         </div>
       </div>
+
+      {piores.length > 0 && (
+        <div className="piores">
+          <b>Onde a turma mais errou</b>
+          <div className="piores-lista">
+            {piores.map((a) => (
+              <button
+                key={a.q}
+                type="button"
+                className="pior"
+                data-baixa={a.acertoPct! < 50 || undefined}
+                onClick={() => irPara(a.q)}
+                aria-label={`Questão ${a.q + 1}: ${a.acertoPct}% acertou. Ver detalhes`}
+              >
+                <span className="pior-q">Questão {a.q + 1}</span>
+                <span className="pior-pct">{a.acertoPct}% acertou</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {comAlerta > 0 && (
         <div className="alerta alerta-info" style={{ marginTop: 12 }}>
@@ -137,7 +175,7 @@ function LinhaQuestao({
   const idPainel = `questao-${a.q}-quem`;
 
   return (
-    <li className="questao-analise" data-aberta={aberta || undefined}>
+    <li className="questao-analise" id={`questao-${a.q}`} data-aberta={aberta || undefined}>
       <button type="button" className="questao-topo" aria-expanded={aberta} aria-controls={idPainel} onClick={onAbrir}>
         <span className="qa-num">{a.q + 1}</span>
         <span className="qa-corpo">
