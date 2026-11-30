@@ -531,7 +531,9 @@ export default function ChamadaCliente() {
           trilha={[{ rotulo: nomeTurma, href: rotaHub }, { rotulo: "Revisar" }]}
           acao={
             <button className="btn-topo" onClick={() => setFase("marcar")}>
-              Voltar<span className="rotulo-largo">&nbsp;à chamada</span>
+              <span>
+                Voltar<span className="rotulo-largo">&nbsp;à chamada</span>
+              </span>
             </button>
           }
         />
