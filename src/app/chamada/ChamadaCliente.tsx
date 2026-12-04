@@ -87,6 +87,43 @@ function useTamanhoNome(
   return tam;
 }
 
+/**
+ * Um aluno na tela da chamada. Quando o professor tem mais de uma aula na
+ * turma no mesmo dia (ex.: 2 horários seguidos), o Geduc devolve uma linha
+ * por aluno POR AULA. O professor marca cada aluno uma vez só; no envio, a
+ * marcação vai para todas as aulas dele naquele dia.
+ */
+interface AlunoChamada {
+  idAluno: string;
+  nome: string;
+  ordem: number;
+  /** Marcação que já estava no Geduc (a primeira preenchida entre as aulas). */
+  registro: Registro;
+}
+
+/** Junta as linhas aluno-aula do Geduc em um aluno só, na ordem da lista. */
+function agruparAlunos(linhas: AlunoDia[]): AlunoChamada[] {
+  const porId = new Map<string, AlunoChamada>();
+  for (const l of linhas) {
+    const a = porId.get(l.idAluno);
+    if (!a) porId.set(l.idAluno, { idAluno: l.idAluno, nome: l.nome, ordem: l.ordem, registro: l.registro });
+    else if (!a.registro && l.registro) a.registro = l.registro;
+  }
+  return [...porId.values()];
+}
+
+/** Quantas aulas o dia tem (o maior nº de linhas de um mesmo aluno). */
+function contarAulas(linhas: AlunoDia[]): number {
+  const n = new Map<string, number>();
+  let max = 0;
+  for (const l of linhas) {
+    const v = (n.get(l.idAluno) ?? 0) + 1;
+    n.set(l.idAluno, v);
+    if (v > max) max = v;
+  }
+  return max;
+}
+
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 /** aaaa-mm-dd -> "seg, 30/11" */
 function dataCurta(iso: string): string {
@@ -119,8 +156,11 @@ export default function ChamadaCliente() {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   });
 
-  // alunos e marcações
-  const [alunos, setAlunos] = useState<AlunoDia[]>([]);
+  // linhas do Geduc (uma por aluno POR AULA do dia) e os alunos únicos que o
+  // professor marca; `marcas` é por aluno único
+  const [linhas, setLinhas] = useState<AlunoDia[]>([]);
+  const alunos = useMemo(() => agruparAlunos(linhas), [linhas]);
+  const aulasNoDia = useMemo(() => contarAulas(linhas), [linhas]);
   const [marcas, setMarcas] = useState<Registro[]>([]);
   const [idx, setIdx] = useState(0);
   // bimestre que o Geduc aceitou para a data (descoberto ao carregar os alunos)
@@ -226,26 +266,22 @@ export default function ChamadaCliente() {
         return;
       }
       setIdBimestre(d.idBimestre);
-      setAlunos(lista);
+      setLinhas(lista);
+      const unicos = agruparAlunos(lista);
       travaRef.current = false;
       if (refazer) {
         // aplica o que foi marcado no histórico e vai direto para a revisão
         const salvo = new Map<string, Registro>();
         for (const a of refazer.alunos) {
-          salvo.set(`${a.idAluno}|${a.diaReg}`, a.registro);
           if (!salvo.has(a.idAluno)) salvo.set(a.idAluno, a.registro);
         }
-        setMarcas(
-          lista.map(
-            (a) => salvo.get(`${a.idAluno}|${a.diaReg}`) ?? salvo.get(a.idAluno) ?? ((a.registro || "P") as Registro),
-          ),
-        );
+        setMarcas(unicos.map((a) => salvo.get(a.idAluno) ?? ((a.registro || "P") as Registro)));
         setIdx(0);
         setFase("revisao");
         return;
       }
       // começa todo mundo como está no Geduc (padrão: Presente)
-      setMarcas(lista.map((a) => (a.registro || "P") as Registro));
+      setMarcas(unicos.map((a) => (a.registro || "P") as Registro));
       setIdx(0);
       setFase("marcar");
     } catch {
@@ -288,6 +324,9 @@ export default function ChamadaCliente() {
     setErro("");
     if (!ctx || !idBimestre) return;
     const dataBR = isoParaBR(dataIso);
+    // a marcação de cada aluno vale para todas as aulas dele no dia
+    const marcaDe = new Map<string, Registro>();
+    alunos.forEach((a, i) => marcaDe.set(a.idAluno, marcas[i] ?? "P"));
     try {
       const r = await fetch("/api/salvar", {
         method: "POST",
@@ -300,13 +339,13 @@ export default function ChamadaCliente() {
           idBimestre,
           dtInicio: dataBR,
           dtFim: dataBR,
-          linhas: alunos.map((a, i) => ({
-            idAluno: a.idAluno,
-            diaReg: a.diaReg,
-            idPresenca: a.idPresenca,
-            registro: marcas[i] ?? "P",
-            nome: a.nome,
-            ordem: a.ordem,
+          linhas: linhas.map((l) => ({
+            idAluno: l.idAluno,
+            diaReg: l.diaReg,
+            idPresenca: l.idPresenca,
+            registro: marcaDe.get(l.idAluno) ?? "P",
+            nome: l.nome,
+            ordem: l.ordem,
           })),
         }),
       });
@@ -417,8 +456,11 @@ export default function ChamadaCliente() {
             <h2>Últimas chamadas</h2>
             <ul>
               {historico.map((c) => {
-                const p = c.alunos.filter((x) => x.registro === "P" || x.registro === "FJ").length;
-                const f = c.alunos.filter((x) => x.registro === "F").length;
+                // conta cada aluno uma vez (com 2 aulas no dia, o histórico tem 2 linhas por aluno)
+                const vistos = new Set<string>();
+                const unicos = c.alunos.filter((x) => (vistos.has(x.idAluno) ? false : (vistos.add(x.idAluno), true)));
+                const p = unicos.filter((x) => x.registro === "P" || x.registro === "FJ").length;
+                const f = unicos.filter((x) => x.registro === "F").length;
                 return (
                   <li key={c.id} data-status={c.status}>
                     <span className="h-data">{dataCurta(c.dataAula)}</span>
@@ -473,6 +515,7 @@ export default function ChamadaCliente() {
         <div className="palco">
           <span className="contador">
             Aluno {idx + 1} de {total}
+            {aulasNoDia > 1 && ` · vale para as ${aulasNoDia} aulas de hoje`}
           </span>
           <div className="nome-caixa" ref={caixaNomeRef} style={{ position: "relative" }}>
             <div className="nome-aluno escreve" key={idx} style={{ fontSize: tamNome }}>
@@ -540,7 +583,10 @@ export default function ChamadaCliente() {
 
         <div className="conteudo">
           <h1 className="secao-titulo">Confira e envie</h1>
-          <p className="secao-sub">Toque para corrigir.</p>
+          <p className="secao-sub">
+            Toque para corrigir.
+            {aulasNoDia > 1 && ` São ${aulasNoDia} aulas neste dia: cada marcação vai para todas elas.`}
+          </p>
 
           {erro && <div className="alerta alerta-erro">{erro}</div>}
 
@@ -569,7 +615,7 @@ export default function ChamadaCliente() {
 
           <div className="lista-revisao">
             {alunos.map((a, i) => (
-              <div className="linha-aluno" key={a.idAluno + a.diaReg}>
+              <div className="linha-aluno" key={a.idAluno}>
                 <span className="ordem">{a.ordem}</span>
                 <span className="nome">{a.nome}</span>
                 <div className="toggle">
