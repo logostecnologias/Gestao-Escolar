@@ -41,8 +41,27 @@ interface Leitura {
   avisos: string[];
   /** foto do gabarito (recortada do mesmo quadro da leitura) */
   recorte: FotoGabarito | null;
-  /** questões com marca fraca (letra lida, mas o professor confere na foto) */
+  /** questões com marca fraca (o que a câmera viu ali, para o professor decidir) */
   fracas?: boolean[];
+  /**
+   * Questões com marca fraca ainda sem decisão do professor. Marca fraca não
+   * entra nem como letra nem como "em branco" sem alguém olhar a foto: com
+   * sombra, uma bolinha vazia pode parecer tão escura quanto um risco leve.
+   */
+  pendentes?: number[];
+  /** letra que a câmera achou em cada questão (dica nas marcas fracas) */
+  sugestoes?: string[];
+}
+
+/** Respostas da câmera prontas para o painel: marca fraca fica pendente, sem letra. */
+function paraConferir(r: ResultadoLeitura): Pick<Leitura, "respostas" | "fracas" | "pendentes" | "sugestoes"> {
+  const pendentes = r.respostas.map((_, i) => (r.fracas?.[i] ? i : -1)).filter((i) => i >= 0);
+  return {
+    respostas: r.respostas.map((v, i) => (r.fracas?.[i] ? "" : v)),
+    fracas: r.fracas,
+    pendentes,
+    sugestoes: r.respostas,
+  };
 }
 
 export default function ProvaDetalhe() {
@@ -249,7 +268,7 @@ export default function ProvaDetalhe() {
       }
       // gabarito de outra prova: não sugere aluno nenhum (o professor escolhe, se for o caso)
       const sugerido = numeroOk && r.codProva === codigo ? r.numero : 0;
-      setLeitura({ numero: sugerido, nome: "", respostas: r.respostas, avisos: d.motivos, recorte, fracas: r.fracas });
+      setLeitura({ numero: sugerido, nome: "", avisos: d.motivos, recorte, ...paraConferir(r) });
       return;
     }
 
@@ -264,7 +283,7 @@ export default function ProvaDetalhe() {
     }
     if (numero && !prova.alunos.some((a) => a.numero === numero)) numero = 0;
     if (numero && porNumero.has(numero)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
-    setLeitura({ numero, nome: "", respostas: r.respostas, avisos, recorte, fracas: r.fracas });
+    setLeitura({ numero, nome: "", avisos, recorte, ...paraConferir(r) });
   }
 
   /**
@@ -351,6 +370,10 @@ export default function ProvaDetalhe() {
     }
     if (semLista && !leitura.nome.trim()) {
       setErro("Digite o nome do aluno.");
+      return;
+    }
+    if (leitura.pendentes?.length) {
+      setErro("Escolha a resposta das questões com marca fraca (veja a foto).");
       return;
     }
     const numero = semLista ? proximoAvulso() : leitura.numero;
@@ -986,6 +1009,14 @@ function PainelLeitura({
     leitura.respostas.map((r, i) => (!r || r === MULTIPLA || leitura.fracas?.[i] ? i : -1)).filter((i) => i >= 0),
   );
   const duvidas = conferir.length;
+  const semDecisao = leitura.pendentes ?? [];
+  // escolher uma letra (na foto ou na grade) resolve a pendência daquela questão
+  const marcar = (q: number, v: string) =>
+    onMudar({
+      ...leitura,
+      respostas: leitura.respostas.map((x, i) => (i === q ? v : x)),
+      pendentes: semDecisao.filter((p) => p !== q),
+    });
   const pendentes = prova.alunos.filter((a) => !corrigidos.has(a.numero));
   const feitos = prova.alunos.filter((a) => corrigidos.has(a.numero));
 
@@ -1054,23 +1085,17 @@ function PainelLeitura({
             {a}
           </div>
         ))}
-        {leitura.recorte && conferir.length > 0 ? (
+        {duvidas > 0 && (
           <ConferirNaFoto
             foto={leitura.recorte}
             numQuestoes={prova.numQuestoes}
             numAlternativas={prova.numAlternativas}
             questoes={conferir}
             respostas={leitura.respostas}
-            fracas={leitura.fracas}
-            onEscolher={(q, v) => onMudar({ ...leitura, respostas: leitura.respostas.map((x, i) => (i === q ? v : x)) })}
+            pendentes={semDecisao}
+            sugestoes={leitura.sugestoes}
+            onEscolher={marcar}
           />
-        ) : (
-          duvidas > 0 && (
-            <p className="nota-rodape" style={{ marginTop: 0 }}>
-              {duvidas} {duvidas === 1 ? "questão ficou" : "questões ficaram"} em branco, com 2+ marcas ou com marca fraca.
-              Toque numa letra para corrigir a leitura.
-            </p>
-          )
         )}
 
         <GradeQuestoes
@@ -1078,15 +1103,19 @@ function PainelLeitura({
           numAlternativas={prova.numAlternativas}
           modo="respostas"
           gabarito={gab}
-          onMudar={(q, v) => onMudar({ ...leitura, respostas: leitura.respostas.map((x, i) => (i === q ? v : x)) })}
+          onMudar={marcar}
         />
 
         <div className="painel-acoes">
           <button className="btn btn-fantasma" onClick={onDescartar} disabled={salvando}>
             Ler de novo
           </button>
-          <button className="btn" onClick={onSalvar} disabled={salvando}>
-            {salvando ? "Salvando…" : "Salvar e próximo"}
+          <button className="btn" onClick={onSalvar} disabled={salvando || semDecisao.length > 0}>
+            {salvando
+              ? "Salvando…"
+              : semDecisao.length > 0
+                ? `Escolha ${semDecisao.length === 1 ? "1 questão" : `${semDecisao.length} questões`} acima`
+                : "Salvar e próximo"}
           </button>
         </div>
       </div>

@@ -101,12 +101,18 @@ data, e só dias com aula geram chamada.
    cada bolinha é comparada com as bolinhas vazias da mesma coluna na mesma
    folha, e o papel de referência é medido em volta de cada bolinha (sombra
    não inventa marca). Lápis claro, X, risco, ponto e pintura falhada são
-   lidos com a letra, mas como "marca fraca": a câmera para e o painel mostra
-   **o recorte da foto de cada questão em dúvida** (em branco, 2+ marcas ou
-   fraca), com as letras para o professor escolher ali mesmo
-   ([ConferirNaFoto.tsx](src/components/prova/ConferirNaFoto.tsx)). Medido em
-   fotos simuladas (boa, média, ruim, 480×640, sombra dura): nenhuma marca
-   lida como branco e nenhum erro salvo sem conferência.
+   detectados como "marca fraca": a câmera para e o painel mostra **o recorte
+   da foto de cada questão em dúvida** (em branco, 2+ marcas ou fraca), com
+   as letras para o professor escolher ali mesmo
+   ([ConferirNaFoto.tsx](src/components/prova/ConferirNaFoto.tsx)). **Marca
+   fraca vem pendente, sem letra escolhida**, e "Salvar" fica travado até o
+   professor decidir cada uma olhando a foto (a câmera só dá a dica). Motivo:
+   com sombra dura, uma bolinha vazia pode parecer tão escura quanto um risco
+   leve (medido: vazia na sombra até 0,27; risco real a partir de 0,12) —
+   nessa faixa, só quem olha a foto decide. Medido em fotos simuladas (boa,
+   média, ruim, tremida, escura, impressão fraca, 480×640, sombra dura, sujeira
+   e dobra no papel): nenhuma marca lida como branco, nenhuma bolinha vazia
+   lida como marcada sem conferência, nenhum erro salvo sozinho.
    **Foto do gabarito:** a cada correção pela câmera, o gabarito (cartão ou
    bloco, com o nome impresso) é recortado do mesmo quadro que deu a leitura,
    endireitado, em tons de cinza, e vira um JPEG de ~25–80 KB

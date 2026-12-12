@@ -1983,3 +1983,12 @@
   font-weight: 600;
   font-size: 0.88rem;
 }
+.conferir-foto li[data-pendente] {
+  border-color: var(--ocre-escuro);
+  background: var(--ocre-claro);
+}
+.conferir-dica {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  color: var(--tinta);
+}
