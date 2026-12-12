@@ -14,7 +14,16 @@
  *  4. Homografia (mm → pixel) e amostragem do miolo de cada bolinha,
  *     comparando com o papel ao redor.
  */
-import { LETRAS, lerCodigo, moldeBloco, moldeCartao, type LayoutCartao, type Molde } from "./layout";
+import {
+  LETRAS,
+  MAX_DISCURSIVA_PAPEL,
+  lerCodigo,
+  maximoDiscursivaPapel,
+  moldeBloco,
+  moldeCartao,
+  type LayoutCartao,
+  type Molde,
+} from "./layout";
 
 export interface ImagemCinza {
   dados: Uint8ClampedArray | Uint8Array;
@@ -43,9 +52,24 @@ export interface ResultadoLeitura {
    * a letra vem lida, mas o professor precisa conferir na foto.
    */
   fracas?: boolean[];
+  /**
+   * Linha da nota das discursivas, se o cartão lido tem essa linha impressa.
+   * undefined = o papel não tem a linha (prova sem discursiva, ou impressa
+   * antes de o professor definir o valor delas).
+   */
+  discursiva?: LeituraDiscursiva;
   numero: number;
   codProva: number;
   paridadeOk: boolean;
+}
+
+/**
+ * Nota das discursivas lida no papel. `valor` é o que a câmera viu (o palpite,
+ * quando o estado não é "ok"); "fraca" e "dupla" o professor confere na foto.
+ */
+export interface LeituraDiscursiva {
+  valor: number | null;
+  estado: "ok" | "vazia" | "fraca" | "dupla";
 }
 
 // ------------------------------------------------------------------
@@ -552,6 +576,28 @@ export function lerRespostas(
     }
   }
 
+  // linha das discursivas (se impressa): um inteiro + o ",5" opcional
+  let discursiva: LeituraDiscursiva | undefined;
+  const ld = layout.discursiva;
+  if (ld) {
+    const esc = (b: { x: number; y: number; r: number }) => {
+      const papel = mediaAnel(img, H, b.x, b.y, (b.r + meioVao) / 2);
+      return escuridao(mediaDisco(img, H, b.x, b.y, b.r * 0.58), papel);
+    };
+    // olha as 11 posições (0..10), impressas ou não: se o valor mudou depois
+    // de imprimir, um inteiro pintado acima do valor atual ainda aparece
+    const eInt = ld.posicoes.map(esc);
+    const eMeio = esc(ld.meio);
+    // bolinha vazia daqui: a das questões (mesma tinta cinza dentro), ou a
+    // mediana das bolinhas impressas da linha se for mais clara (1–2 marcas)
+    const impressas = [...eInt.slice(0, ld.maximo + 1), eMeio];
+    const baseDisc = impressas.length >= 4 ? Math.min(baseFolha, mediana(impressas)) : baseFolha;
+    discursiva = lerLinhaDiscursiva(
+      eInt.map((e) => e - baseDisc),
+      eMeio - baseDisc,
+    );
+  }
+
   // faixa de código
   const bits = layout.codigo.map((c) => {
     const miolo = mediaDisco(img, H, c.x, c.y, c.lado * 0.28);
@@ -564,17 +610,76 @@ export function lerRespostas(
   });
   const cod = lerCodigo(bits);
 
-  return { cantos: folha.cantos, tipo: folha.molde.tipo, respostas, confianca, fracas, numero: cod.numero, codProva: cod.codProva, paridadeOk: cod.paridadeOk };
+  return {
+    cantos: folha.cantos,
+    tipo: folha.molde.tipo,
+    respostas,
+    confianca,
+    fracas,
+    discursiva,
+    numero: cod.numero,
+    codProva: cod.codProva,
+    paridadeOk: cod.paridadeOk,
+  };
 }
 
-/** Os dois formatos que a prova pode ter: cartão A4 e bloco no fim da prova. */
-export function moldesDaProva(numQuestoes: number, numAlternativas: number): Molde[] {
-  return [moldeCartao(numQuestoes, numAlternativas), moldeBloco(numQuestoes, numAlternativas)];
+/**
+ * Decide a nota das discursivas pelos excessos (sobre a bolinha vazia) dos
+ * inteiros e do ",5". Mesmos limites das questões: abaixo de MARCA_FRACA é
+ * branco; entre FRACA e FIRME, "fraca" (o professor confere); dois inteiros
+ * marcados, "dupla". Só o ",5" pintado vale 0,5.
+ */
+export function lerLinhaDiscursiva(exInt: number[], exMeio: number): LeituraDiscursiva {
+  const ordem = exInt.map((v, i) => [v, i] as const).sort((p, q) => q[0] - p[0]);
+  const [x1, i1] = ordem[0] ?? [0, 0];
+  const x2 = ordem[1]?.[0] ?? 0;
+  const temInt = x1 >= MARCA_FRACA;
+  const temMeio = exMeio >= MARCA_FRACA;
+  if (!temInt && !temMeio) return { valor: null, estado: "vazia" };
+  const valor = (temInt ? i1 : 0) + (temMeio ? 0.5 : 0);
+  if (temInt && x2 >= MARCA_FRACA && x2 >= x1 * 0.6) return { valor, estado: "dupla" };
+  const intFirme = !temInt || (x1 >= MARCA_FIRME && x2 < MARCA_FRACA);
+  const meioFirme = !temMeio || exMeio >= MARCA_FIRME;
+  return { valor, estado: intFirme && meioFirme ? "ok" : "fraca" };
+}
+
+/**
+ * Os formatos que a prova pode ter: cartão A4 e bloco no fim da prova, cada
+ * um SEM e COM a linha das discursivas. Com e sem, o quadro dos marcadores é o
+ * mesmo; o que muda é o lugar do quadradinho de orientação — é assim que o
+ * leitor sabe se o papel tem a linha. Papel impresso antes de o professor
+ * definir as discursivas lê sem a linha (nota pendente); papel com a linha e
+ * prova que hoje não tem discursiva (ou vale mais de 10) lê só as questões.
+ */
+export function moldesDaProva(numQuestoes: number, numAlternativas: number, valorDiscursiva = 0): Molde[] {
+  const noPapel = maximoDiscursivaPapel(valorDiscursiva) !== null;
+  const v = noPapel ? valorDiscursiva : MAX_DISCURSIVA_PAPEL;
+  const comLinha = [moldeCartao(numQuestoes, numAlternativas, v), moldeBloco(numQuestoes, numAlternativas, v)].map((m) =>
+    noPapel ? m : { ...m, layout: { ...m.layout, discursiva: undefined } },
+  );
+  return [moldeCartao(numQuestoes, numAlternativas), moldeBloco(numQuestoes, numAlternativas), ...comLinha];
+}
+
+/** O molde de uma leitura já feita (para recortar a foto e achar as bolinhas nela). */
+export function moldeDaLeitura(
+  numQuestoes: number,
+  numAlternativas: number,
+  valorDiscursiva: number,
+  tipo: Molde["tipo"],
+  comDiscursiva: boolean,
+): Molde {
+  const v = comDiscursiva ? valorDiscursiva : 0;
+  return tipo === "bloco" ? moldeBloco(numQuestoes, numAlternativas, v) : moldeCartao(numQuestoes, numAlternativas, v);
 }
 
 /** Atalho: acha o cartão (ou o bloco) e lê. */
-export function lerCartao(img: ImagemCinza, numQuestoes: number, numAlternativas: number): ResultadoLeitura | null {
-  const folha = encontrarFolha(img, moldesDaProva(numQuestoes, numAlternativas));
+export function lerCartao(
+  img: ImagemCinza,
+  numQuestoes: number,
+  numAlternativas: number,
+  valorDiscursiva = 0,
+): ResultadoLeitura | null {
+  const folha = encontrarFolha(img, moldesDaProva(numQuestoes, numAlternativas, valorDiscursiva));
   if (!folha) return null;
   return lerRespostas(img, folha, numQuestoes, numAlternativas, folha.molde.layout);
 }

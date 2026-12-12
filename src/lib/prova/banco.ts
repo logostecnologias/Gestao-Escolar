@@ -35,7 +35,24 @@ interface LinhaProva {
   /** colunas da migração de 12/12/2026: podem não existir num banco antigo */
   assuntos?: string[] | null;
   origem_id?: string | null;
+  /** coluna da migração das discursivas: pode não existir num banco antigo */
+  valor_discursiva?: number | string | null;
   criado_em: string;
+}
+
+/** Linha de prova_respostas ("*": a coluna `discursiva` pode não existir ainda). */
+interface LinhaResposta {
+  prova_id?: string;
+  numero: number;
+  nome_aluno: string;
+  respostas: string[];
+  lido_em: string;
+  discursiva?: number | string | null;
+}
+
+function paraResposta(r: LinhaResposta): RespostaAluno {
+  const d = r.discursiva === null || r.discursiva === undefined ? null : Number(r.discursiva);
+  return { numero: r.numero, nome: r.nome_aluno, respostas: r.respostas, lidoEm: r.lido_em, discursiva: Number.isFinite(d) ? d : null };
 }
 
 function paraProva(l: LinhaProva): Prova {
@@ -51,6 +68,7 @@ function paraProva(l: LinhaProva): Prova {
     numAlternativas: l.num_alternativas,
     gabarito: l.gabarito,
     valor: Number(l.valor),
+    valorDiscursiva: Number(l.valor_discursiva ?? 0) || 0,
     alunos: l.alunos ?? [],
     assuntos: Array.from({ length: l.num_questoes }, (_, i) => l.assuntos?.[i] ?? ""),
     origemId: l.origem_id ?? null,
@@ -110,6 +128,27 @@ function semMigracao(e: { code?: string; message?: string } | null): boolean {
   return e?.code === "42703" || e?.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(e?.message ?? "");
 }
 
+const AVISO_MIGRACAO_DISCURSIVA =
+  "O banco ainda não tem as colunas das discursivas. Rode o arquivo supabase/migracao-2026-12-12-discursiva.sql no SQL Editor do Supabase.";
+
+/** Valor da parte discursiva: 0 (sem discursiva) até menos que o total da prova. */
+function validarValorDiscursiva(v: unknown, valorTotal: number): number {
+  const n = Number(v ?? 0);
+  if (!Number.isFinite(n) || n < 0) throw new ErroGeduc("Valor das discursivas inválido.", "validacao");
+  if (n > 0 && n >= valorTotal) throw new ErroGeduc("As discursivas têm que valer menos que a prova inteira.", "validacao");
+  return Math.round(n * 100) / 100;
+}
+
+/** Nota das discursivas de um aluno: null (não lançada) ou de 0 até o valor delas. */
+export function validarNotaDiscursiva(v: unknown, valorDiscursiva: number): number | null {
+  if (v === null || v === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  if (!Number.isFinite(n) || n < 0 || n > valorDiscursiva + 1e-9) {
+    throw new ErroGeduc(`A nota das discursivas vai de 0 a ${String(valorDiscursiva).replace(".", ",")}.`, "validacao");
+  }
+  return Math.round(n * 100) / 100;
+}
+
 const AVISO_MIGRACAO =
   "O banco ainda não tem as colunas do banco de questões. Rode o arquivo supabase/migracao-2026-12-12.sql no SQL Editor do Supabase.";
 
@@ -123,6 +162,7 @@ export interface NovaProva {
   numQuestoes: number;
   numAlternativas: number;
   valor: number;
+  valorDiscursiva: number;
   gabarito: string[];
   alunos: AlunoProva[];
   assuntos: string[];
@@ -165,6 +205,7 @@ export function validarNovaProva(b: Record<string, unknown>): NovaProva {
     numQuestoes,
     numAlternativas,
     valor: Math.round(valor * 100) / 100,
+    valorDiscursiva: validarValorDiscursiva(b.valorDiscursiva, valor),
     gabarito: validarGabarito(b.gabarito, numQuestoes, numAlternativas),
     alunos,
     assuntos: validarAssuntos(b.assuntos, numQuestoes),
@@ -214,6 +255,7 @@ export async function criarProva(cpf: string, p: NovaProva): Promise<string> {
   // migração, criar prova do jeito de sempre continua funcionando
   if (p.assuntos.some(Boolean)) extras.assuntos = p.assuntos;
   if (origemId) extras.origem_id = origemId;
+  if (p.valorDiscursiva > 0) extras.valor_discursiva = p.valorDiscursiva;
 
   const db = supabaseAdmin();
   const { data, error } = await db
@@ -236,7 +278,9 @@ export async function criarProva(cpf: string, p: NovaProva): Promise<string> {
     .select("id")
     .single();
   if (error) {
-    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO, "desconhecido");
+    if (semMigracao(error)) {
+      throw new ErroGeduc(/discursiva/i.test(error.message ?? "") ? AVISO_MIGRACAO_DISCURSIVA : AVISO_MIGRACAO, "desconhecido");
+    }
     falha(error);
   }
   return data!.id as string;
@@ -269,6 +313,7 @@ export async function listarProvasAnteriores(cpf: string): Promise<ProvaAnterior
         numQuestoes: l.num_questoes,
         numAlternativas: l.num_alternativas,
         valor: Number(l.valor),
+        valorDiscursiva: Number(l.valor_discursiva ?? 0) || 0,
         gabaritoCompleto: (l.gabarito ?? []).every((g) => g !== ""),
         temAssuntos: (l.assuntos ?? []).some(Boolean),
         criadoEm: l.criado_em,
@@ -292,11 +337,12 @@ export async function listarRespostas(provaId: string): Promise<RespostaAluno[]>
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("prova_respostas")
-    .select("numero, nome_aluno, respostas, lido_em")
+    // "*" e não colunas nomeadas: funciona antes e depois da migração das discursivas
+    .select("*")
     .eq("prova_id", provaId)
     .order("numero");
   if (error) falha(error);
-  return (data ?? []).map((r) => ({ numero: r.numero, nome: r.nome_aluno, respostas: r.respostas, lidoEm: r.lido_em }));
+  return ((data ?? []) as LinhaResposta[]).map(paraResposta);
 }
 
 /** Tamanho da página nas consultas grandes (o Supabase corta em 1000 linhas). */
@@ -347,14 +393,14 @@ export async function carregarProvasComRespostas(
     for (let de = 0; ; de += PAGINA) {
       const { data, error } = await db
         .from("prova_respostas")
-        .select("prova_id, numero, nome_aluno, respostas, lido_em")
+        .select("*")
         .in("prova_id", ids)
         .order("prova_id", { ascending: true })
         .order("numero", { ascending: true })
         .range(de, de + PAGINA - 1);
       if (error) falha(error);
-      for (const r of data ?? []) {
-        respostas.get(r.prova_id)?.push({ numero: r.numero, nome: r.nome_aluno, respostas: r.respostas, lidoEm: r.lido_em });
+      for (const r of (data ?? []) as LinhaResposta[]) {
+        respostas.get(r.prova_id!)?.push(paraResposta(r));
       }
       if (!data || data.length < PAGINA) break;
     }
@@ -377,10 +423,31 @@ export async function atualizarProva(cpf: string, id: string, b: Record<string, 
     mud.valor = Math.round(v * 100) / 100;
   }
   if (b.assuntos !== undefined) mud.assuntos = validarAssuntos(b.assuntos, p.numQuestoes);
+  if (b.valorDiscursiva !== undefined) {
+    const total = typeof mud.valor === "number" ? mud.valor : p.valor;
+    const nv = validarValorDiscursiva(b.valorDiscursiva, total);
+    // diminuir o valor não pode deixar nota lançada acima dele (zerar = prova sem discursiva: as notas ficam guardadas)
+    if (nv > 0 && nv < p.valorDiscursiva) {
+      const db = supabaseAdmin();
+      const { data, error } = await db.from("prova_respostas").select("*").eq("prova_id", id).gt("discursiva", nv).limit(1);
+      if (error && !semMigracao(error)) falha(error);
+      if (data?.length) {
+        throw new ErroGeduc(
+          `Há aluno com nota das discursivas acima de ${String(nv).replace(".", ",")}. Corrija essas notas antes de diminuir o valor.`,
+          "validacao",
+        );
+      }
+    }
+    mud.valor_discursiva = nv;
+  } else if (typeof mud.valor === "number" && p.valorDiscursiva > 0 && p.valorDiscursiva >= mud.valor) {
+    throw new ErroGeduc("As discursivas têm que valer menos que a prova inteira.", "validacao");
+  }
   const db = supabaseAdmin();
   const { error } = await db.from("provas").update(mud).eq("id", id).eq("cpf", cpf);
   if (error) {
-    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO, "desconhecido");
+    if (semMigracao(error)) {
+      throw new ErroGeduc(/discursiva/i.test(error.message ?? "") ? AVISO_MIGRACAO_DISCURSIVA : AVISO_MIGRACAO, "desconhecido");
+    }
     falha(error);
   }
 }
@@ -406,14 +473,39 @@ export async function salvarResposta(cpf: string, id: string, b: Record<string, 
     if (!nome) throw new ErroGeduc("Informe o nome do aluno.", "validacao");
   }
   const respostas = validarRespostas(b.respostas, p.numQuestoes, p.numAlternativas);
+  const linha: Record<string, unknown> = { prova_id: id, numero, nome_aluno: nome, respostas, lido_em: new Date().toISOString() };
+  // discursiva: número = grava; null = apaga; ausente = mantém a que já estava
+  // (reler o cartão com a linha da discursiva em branco não apaga a nota lançada no app)
+  if (b.discursiva !== undefined) {
+    if (!(p.valorDiscursiva > 0)) throw new ErroGeduc("Esta prova não tem discursivas.", "validacao");
+    linha.discursiva = validarNotaDiscursiva(b.discursiva, p.valorDiscursiva);
+  }
   const db = supabaseAdmin();
-  const { error } = await db
+  const { error } = await db.from("prova_respostas").upsert(linha, { onConflict: "prova_id,numero" });
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO_DISCURSIVA, "desconhecido");
+    falha(error);
+  }
+}
+
+/** Lança (ou apaga, com null) só a nota das discursivas de um aluno já corrigido. */
+export async function salvarDiscursiva(cpf: string, id: string, numeroBruto: unknown, valor: unknown): Promise<void> {
+  const p = await buscarProva(cpf, id);
+  if (!(p.valorDiscursiva > 0)) throw new ErroGeduc("Esta prova não tem discursivas.", "validacao");
+  const numero = Math.trunc(Number(numeroBruto));
+  const nota = validarNotaDiscursiva(valor, p.valorDiscursiva);
+  const db = supabaseAdmin();
+  const { data, error } = await db
     .from("prova_respostas")
-    .upsert(
-      { prova_id: id, numero, nome_aluno: nome, respostas, lido_em: new Date().toISOString() },
-      { onConflict: "prova_id,numero" },
-    );
-  if (error) falha(error);
+    .update({ discursiva: nota })
+    .eq("prova_id", id)
+    .eq("numero", numero)
+    .select("numero");
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO_DISCURSIVA, "desconhecido");
+    falha(error);
+  }
+  if (!data?.length) throw new ErroGeduc("Corrija as objetivas deste aluno antes de lançar a discursiva.", "validacao");
 }
 
 export async function apagarResposta(cpf: string, id: string, numero: number): Promise<void> {

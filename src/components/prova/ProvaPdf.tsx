@@ -97,6 +97,13 @@ export function ProvaPdf({ prova, escolhidos }: { prova: Prova; escolhidos?: { n
   const cobertas =
     contador && caixa && atual ? contador.contar({ x: atual.x, y: atual.y, largura: caixa.largura, altura: caixa.altura }) : 0;
 
+  // mudou o valor das discursivas: o bloco muda de tamanho — escolher o PDF de novo
+  const valorDisc = prova.valorDiscursiva;
+  useEffect(() => {
+    setArquivo(null);
+    setPosicao(null);
+  }, [valorDisc]);
+
   // o PDF gerado fica obsoleto se mudar o arquivo ou as opções
   useEffect(() => {
     setPronto((p) => {

@@ -238,6 +238,8 @@ export interface ProvaBoletim {
   idDisciplina: string;
   nomeDisciplina: string;
   valor: number;
+  /** valor das discursivas (0/ausente = só objetivas) */
+  valorDiscursiva?: number;
   gabarito: string[];
   alunos: AlunoProva[];
 }
@@ -267,6 +269,11 @@ export interface LinhaBoletim {
   idAluno: string;
   /** provaId → situação */
   celulas: Record<string, Celula>;
+  /**
+   * provaId → true quando a nota daquela prova ainda está sem a das
+   * discursivas (a célula mostra só as objetivas). Ausente = completa.
+   */
+  parciais?: Record<string, true>;
 }
 
 export interface Boletim {
@@ -332,14 +339,16 @@ export function montarBoletim(provas: ProvaBoletim[], respostas: Map<string, Res
       daLista.add(a.numero);
       const l = linha(a.idAluno, a.nome);
       const r = porNumero.get(a.numero);
-      const nova: Celula = r ? corrigir(p.gabarito, r.respostas ?? [], p.valor).nota : "falta";
-      l.celulas[p.id] = melhor(l.celulas[p.id], nova);
+      if (!r) {
+        l.celulas[p.id] = melhor(l.celulas[p.id], "falta");
+        continue;
+      }
+      anotar(l, p, r);
     }
     // cartões avulsos (prova sem lista): pelo nome digitado
     for (const r of rs) {
       if (daLista.has(r.numero) || !normalizarNome(r.nome)) continue;
-      const l = linha("", r.nome);
-      l.celulas[p.id] = melhor(l.celulas[p.id], corrigir(p.gabarito, r.respostas ?? [], p.valor).nota);
+      anotar(linha("", r.nome), p, r);
     }
   }
 
@@ -359,6 +368,19 @@ export function montarBoletim(provas: ProvaBoletim[], respostas: Map<string, Res
     (a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }) || a.chave.localeCompare(b.chave),
   );
   return { colunas, linhas: lista };
+}
+
+/** Põe a nota de um cartão na linha (marcando se falta a discursiva). */
+function anotar(l: LinhaBoletim, p: ProvaBoletim, r: RespostaAluno) {
+  const c = corrigir(p.gabarito, r.respostas ?? [], p.valor, p.valorDiscursiva ?? 0, r.discursiva ?? null);
+  const antes = l.celulas[p.id];
+  const fica = melhor(antes, c.nota);
+  l.celulas[p.id] = fica;
+  // a marca acompanha a nota que ficou na célula
+  if (fica === c.nota && (typeof antes !== "number" || c.nota >= antes)) {
+    if (c.discursivaPendente) (l.parciais ??= {})[p.id] = true;
+    else if (l.parciais) delete l.parciais[p.id];
+  }
 }
 
 /** Se o mesmo aluno aparecer duas vezes na mesma prova, vale o que tem nota (a maior). */
@@ -445,7 +467,7 @@ export function nomeArquivo(base: string): string {
 
 /** Linhas da planilha de uma prova: aluno, acertos, nota e a resposta de cada questão. */
 export function planilhaDaProva(
-  prova: { alunos: AlunoProva[]; numQuestoes: number },
+  prova: { alunos: AlunoProva[]; numQuestoes: number; valorDiscursiva?: number },
   gabarito: string[],
   valor: number,
   respostas: RespostaAluno[],
@@ -456,13 +478,25 @@ export function planilhaDaProva(
     ...respostas.filter((r) => !prova.alunos.some((a) => a.numero === r.numero)).map((r) => ({ numero: r.numero, nome: r.nome })),
   ];
   const qs = Array.from({ length: prova.numQuestoes }, (_, i) => `Q${i + 1}`);
-  const cab = ["Nº", "Aluno", "Acertos", "Nota", ...qs];
-  const gab = ["", "GABARITO", "", formatarNota(valor), ...qs.map((_, i) => rotuloResposta(gabarito[i], true))];
+  const vd = prova.valorDiscursiva ?? 0;
+  // com discursivas: colunas Objetivas e Discursivas antes da nota final
+  const extraCab = vd > 0 ? ["Objetivas", "Discursivas"] : [];
+  const cab = ["Nº", "Aluno", "Acertos", ...extraCab, "Nota", ...qs];
+  const extraGab = vd > 0 ? [formatarNota(valor - vd), formatarNota(vd)] : [];
+  const gab = ["", "GABARITO", "", ...extraGab, formatarNota(valor), ...qs.map((_, i) => rotuloResposta(gabarito[i], true))];
   const linhas = lista.map((a) => {
     const r = porNumero.get(a.numero);
-    if (!r) return [a.numero < 1000 ? a.numero : "", a.nome, "", "sem cartão", ...qs.map(() => "")];
-    const c = corrigir(gabarito, r.respostas ?? [], valor);
-    return [a.numero < 1000 ? a.numero : "", a.nome, c.acertos, c.nota, ...qs.map((_, i) => rotuloResposta(r.respostas?.[i], false))];
+    if (!r) return [a.numero < 1000 ? a.numero : "", a.nome, "", ...extraCab.map(() => ""), "sem cartão", ...qs.map(() => "")];
+    const c = corrigir(gabarito, r.respostas ?? [], valor, vd, r.discursiva ?? null);
+    const extra = vd > 0 ? [c.notaObjetiva, c.discursiva ?? "pendente"] : [];
+    return [
+      a.numero < 1000 ? a.numero : "",
+      a.nome,
+      c.acertos,
+      ...extra,
+      c.nota,
+      ...qs.map((_, i) => rotuloResposta(r.respostas?.[i], false)),
+    ];
   });
   return [cab, gab, ...linhas];
 }

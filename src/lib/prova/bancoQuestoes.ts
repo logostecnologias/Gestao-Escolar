@@ -178,7 +178,15 @@ function montarFamilias(provas: Prova[], respostas: Map<string, RespostaAluno[]>
     const usos = g
       .map((p): UsoProva => {
         const rs = respostas.get(p.id) ?? [];
-        const notas = p.valor > 0 ? rs.map((r) => (corrigir(p.gabarito, r.respostas ?? [], p.valor).nota / p.valor) * 10) : [];
+        // em 10; sem a discursiva lançada, conta só a parte das objetivas (na escala delas)
+        const notas =
+          p.valor > 0
+            ? rs.map((r) => {
+                const c = corrigir(p.gabarito, r.respostas ?? [], p.valor, p.valorDiscursiva ?? 0, r.discursiva ?? null);
+                const base = c.discursivaPendente ? p.valor - (p.valorDiscursiva ?? 0) : p.valor;
+                return base > 0 ? ((c.discursivaPendente ? c.notaObjetiva : c.nota) / base) * 10 : 0;
+              })
+            : [];
         return {
           provaId: p.id,
           idTurma: p.idTurma,

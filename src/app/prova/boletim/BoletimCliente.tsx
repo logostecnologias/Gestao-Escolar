@@ -125,7 +125,8 @@ export default function BoletimCliente() {
           l.nome,
           ...colunas.map((c) => {
             const v = l.celulas[c.id];
-            return typeof v === "number" ? v : v === "falta" ? "sem cartão" : "";
+            if (typeof v === "number") return l.parciais?.[c.id] ? `${formatarNota(v)} (sem discursiva)` : v;
+            return v === "falta" ? "sem cartão" : "";
           }),
           m.media,
           m.feitas,
@@ -298,7 +299,7 @@ export default function BoletimCliente() {
                               {l.nome}
                             </th>
                             {colunas.map((c) => (
-                              <CelulaNota key={c.id} v={l.celulas[c.id]} valor={c.valor} />
+                              <CelulaNota key={c.id} v={l.celulas[c.id]} valor={c.valor} parcial={!!l.parciais?.[c.id]} />
                             ))}
                             <td className="b-media" data-baixa={(m.media !== null && abaixoDaMedia(m.media, 10)) || undefined}>
                               {m.media === null ? "—" : formatarNota(m.media)}
@@ -334,6 +335,11 @@ export default function BoletimCliente() {
                   <li>
                     <b>·</b> não estava na lista daquela prova
                   </li>
+                  {linhas.some((l) => l.parciais && Object.keys(l.parciais).length > 0) && (
+                    <li>
+                      <b>*</b> falta lançar a nota das discursivas (mostra só as objetivas)
+                    </li>
+                  )}
                   <li>Em vermelho: abaixo da média ({formatarNota(MEDIA_ESCOLA)} em 10)</li>
                   <li>
                     A média de cada aluno conta só as provas que ele fez; o “1/2” embaixo dela mostra quantas fez. O
@@ -349,8 +355,15 @@ export default function BoletimCliente() {
   );
 }
 
-function CelulaNota({ v, valor }: { v: Celula | undefined; valor: number }) {
+function CelulaNota({ v, valor, parcial }: { v: Celula | undefined; valor: number; parcial?: boolean }) {
   if (typeof v === "number") {
+    if (parcial) {
+      return (
+        <td className="b-parcial" title="Falta lançar a nota das discursivas">
+          {formatarNota(v)}*
+        </td>
+      );
+    }
     return <td data-baixa={abaixoDaMedia(v, valor) || undefined}>{formatarNota(v)}</td>;
   }
   if (v === "falta") {

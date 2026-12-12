@@ -55,6 +55,81 @@ export interface Bolinha {
   r: number;
 }
 
+/**
+ * LINHA DA NOTA DAS DISCURSIVAS (opcional) — o professor pinta a SOMA de
+ * todas as discursivas do aluno: um inteiro e, se precisar, o ",5".
+ *
+ *   NOTA DAS DISCURSIVAS — a soma de todas…
+ *   (,5)   (0) (1) (2) (3) … (máximo)
+ *
+ * Só existe se as discursivas valem de 0,5 a MAX_DISCURSIVA_PAPEL. Cada
+ * bolinha tem lugar FIXO (o ",5" no começo, o inteiro k sempre no mesmo x,
+ * qualquer que seja o máximo): se o professor mudar o valor depois de
+ * imprimir, nada se desloca — o leitor olha sempre as 11 posições (0 a 10) e
+ * nota acima do valor vai para conferência.
+ *
+ * O papel com a linha avisa o leitor pelo quadradinho de orientação, que muda
+ * de lugar (ORIENTACAO_DISC / no bloco, mais para baixo). No bloco, a linha
+ * fica ABAIXO do quadro dos marcadores: o quadro é o mesmo com ou sem
+ * discursiva, então as questões leem igual e cópias antigas continuam valendo.
+ */
+export interface LinhaDiscursiva {
+  /** bolinhas impressas dos inteiros 0..maximo, na ordem */
+  inteiros: Bolinha[];
+  /** lugar de TODOS os inteiros 0..MAX_DISCURSIVA_PAPEL (o leitor olha todos) */
+  posicoes: Bolinha[];
+  /** bolinha do meio ponto (",5") */
+  meio: Bolinha;
+  y: number;
+  /** maior inteiro impresso */
+  maximo: number;
+  /** onde vai o título da linha (centro do texto, linha de base; acima das bolinhas) */
+  titulo: { x: number; y: number };
+}
+
+/** Até quantos pontos a nota das discursivas cabe em bolinhas (acima disso, só no app). */
+export const MAX_DISCURSIVA_PAPEL = 10;
+
+/** Inteiro máximo da linha de bolinhas, ou null se a prova não tem a linha no papel. */
+export function maximoDiscursivaPapel(valorDiscursiva: number | undefined): number | null {
+  const v = Number(valorDiscursiva ?? 0);
+  if (!(v >= 0.5 && v <= MAX_DISCURSIVA_PAPEL)) return null;
+  return Math.floor(v);
+}
+
+export const TITULO_DISCURSIVA = "NOTA DAS DISCURSIVAS — a soma de todas as questões discursivas (só o professor pinta)";
+export const TITULO_DISCURSIVA_CURTO = "NOTA DAS DISCURSIVAS = soma de todas · só o professor pinta";
+
+/** Largura da linha completa (",5" + folga + inteiros 0..10), em passos e mm. */
+function larguraLinhaDisc(passo: number, folgaMeio: number): number {
+  return (MAX_DISCURSIVA_PAPEL + 2) * passo + folgaMeio;
+}
+
+/**
+ * Monta a linha: a linha COMPLETA (0..10) fica centralizada em `xCentro`;
+ * só os inteiros até `maximo` são impressos, cada um no seu lugar fixo.
+ */
+function linhaDiscursiva(
+  maximo: number,
+  xCentro: number,
+  y: number,
+  r: number,
+  passo: number,
+  folgaMeio: number,
+  yTitulo: number,
+): LinhaDiscursiva {
+  const xMeio = xCentro - larguraLinhaDisc(passo, folgaMeio) / 2 + passo / 2;
+  const meio = { questao: -1, alternativa: -1, x: xMeio, y, r };
+  const posicoes = Array.from({ length: MAX_DISCURSIVA_PAPEL + 1 }, (_, k) => ({
+    questao: -1,
+    alternativa: k,
+    x: xMeio + folgaMeio + (k + 1) * passo,
+    y,
+    r,
+  }));
+  return { inteiros: posicoes.slice(0, maximo + 1), posicoes, meio, y, maximo, titulo: { x: xCentro, y: yTitulo } };
+}
+
 export interface LayoutCartao {
   bolinhas: Bolinha[][]; // [questão][alternativa]
   numeros: { questao: number; x: number; y: number }[];
@@ -63,6 +138,8 @@ export interface LayoutCartao {
   codigo: { x: number; y: number; lado: number }[];
   passoLinha: number;
   passoAlt: number;
+  /** linha da nota das discursivas (só se a prova tem discursivas que cabem no papel) */
+  discursiva?: LinhaDiscursiva;
 }
 
 export function xCodigo(i: number): number {
@@ -70,7 +147,7 @@ export function xCodigo(i: number): number {
   return PAGINA.largura / 2 - larg / 2 + i * CODIGO.passo + 18;
 }
 
-export function montarLayout(numQuestoes: number, numAlternativas: number): LayoutCartao {
+export function montarLayout(numQuestoes: number, numAlternativas: number, valorDiscursiva = 0): LayoutCartao {
   const n = Math.max(1, Math.min(MAX_QUESTOES, numQuestoes));
   const alts = Math.max(2, Math.min(5, numAlternativas));
   const colunas = Math.ceil(n / MAX_LINHAS);
@@ -104,7 +181,15 @@ export function montarLayout(numQuestoes: number, numAlternativas: number): Layo
   }
 
   const codigo = Array.from({ length: TOTAL_BITS }, (_, i) => ({ x: xCodigo(i), y: CODIGO.y, lado: CODIGO.lado }));
-  return { bolinhas, numeros, cabecalhos, codigo, passoLinha: PASSO_LINHA, passoAlt: PASSO_ALT };
+  // discursiva: abaixo da última linha de questões, longe dos marcadores de baixo (y = 282)
+  const maxDisc = maximoDiscursivaPapel(valorDiscursiva);
+  let discursiva: LinhaDiscursiva | undefined;
+  if (maxDisc !== null) {
+    const yUltima = Y_PRIMEIRA + (linhas - 1) * PASSO_LINHA;
+    const y = Math.min(yUltima + 14, 268);
+    discursiva = linhaDiscursiva(maxDisc, PAGINA.largura / 2, y, RAIO, PASSO_ALT, 3, y - 5.6);
+  }
+  return { bolinhas, numeros, cabecalhos, codigo, passoLinha: PASSO_LINHA, passoAlt: PASSO_ALT, discursiva };
 }
 
 /** Código de 4 bits que amarra o cartão à prova (evita corrigir com a prova errada). */
@@ -145,22 +230,34 @@ export function lerCodigo(bits: number[]): { numero: number; codProva: number; p
 export interface Molde {
   tipo: "cartao" | "bloco";
   largura: number;
+  /** altura do quadro dos marcadores */
   altura: number;
+  /** o que é impresso abaixo do quadro (mm) — a linha das discursivas no bloco */
+  extraBaixo?: number;
   marcadores: [number, number][]; // TL, TR, BR, BL
   ladoMarcador: number;
   orientacao: { x: number; y: number; lado: number };
   layout: LayoutCartao;
 }
 
-export function moldeCartao(numQuestoes: number, numAlternativas: number): Molde {
+/** Altura total impressa de um molde (quadro + o que vai abaixo dele). */
+export function alturaImpressa(m: Molde): number {
+  return m.altura + (m.extraBaixo ?? 0);
+}
+
+/** Cartão com a linha das discursivas: o quadradinho de orientação vai 7 mm para a direita. */
+export const ORIENTACAO_DISC = { ...ORIENTACAO, x: ORIENTACAO.x + 7 };
+
+export function moldeCartao(numQuestoes: number, numAlternativas: number, valorDiscursiva = 0): Molde {
+  const layout = montarLayout(numQuestoes, numAlternativas, valorDiscursiva);
   return {
     tipo: "cartao",
     largura: PAGINA.largura,
     altura: PAGINA.altura,
     marcadores: MARCADORES,
     ladoMarcador: LADO_MARCADOR,
-    orientacao: ORIENTACAO,
-    layout: montarLayout(numQuestoes, numAlternativas),
+    orientacao: layout.discursiva ? ORIENTACAO_DISC : ORIENTACAO,
+    layout,
   };
 }
 
@@ -194,6 +291,12 @@ export const BLOCO = {
   // 5 + 3,5 + 3,5 + 3 + (11 × 2,8 + 2) + 3,5 + 5 ≈ 56,3 mm
   larguraMin: 58,
   grupo: 5, // questões por bloco da coluna: colunas de 5, 10, 15…
+  // linha das discursivas: ABAIXO do quadro (o quadro não muda com ela)
+  discTitulo: 3.3, // da borda de baixo do quadro até a linha de base do título
+  discLinha: 3.4, // do título até o centro das bolinhas
+  discFolgaMeio: 1.6,
+  discMargem: 1.5, // a linha completa (0..10) cabe na largura do quadro com esta folga
+  discOrientDesce: 4, // com a linha: o quadradinho de orientação desce 4 mm
 };
 
 /** Quantas colunas cabem numa largura (mm) — usado para o bloco não passar da página. */
@@ -202,7 +305,7 @@ function colunasQueCabem(larguraMax: number, alts: number): number {
   return Math.max(1, Math.floor((larguraMax - 2 * BLOCO.margemX + BLOCO.gapColunas) / (larg + BLOCO.gapColunas)));
 }
 
-export function moldeBloco(numQuestoes: number, numAlternativas: number, larguraMax = 186): Molde {
+export function moldeBloco(numQuestoes: number, numAlternativas: number, valorDiscursiva = 0, larguraMax = 186): Molde {
   const n = Math.max(1, Math.min(MAX_QUESTOES, numQuestoes));
   const alts = Math.max(2, Math.min(5, numAlternativas));
   const maxCols = colunasQueCabem(larguraMax, alts);
@@ -214,6 +317,14 @@ export function moldeBloco(numQuestoes: number, numAlternativas: number, largura
   const largura = Math.max(BLOCO.larguraMin, largCols + 2 * BLOCO.margemX);
   const yUltima = BLOCO.yPrimeira + (linhas - 1) * BLOCO.passoLinha;
   const altura = yUltima + 4.5;
+  const maxDisc = maximoDiscursivaPapel(valorDiscursiva);
+  // passo da linha das discursivas: o de sempre, ou menor se o bloco é estreito (depende só do quadro)
+  const passoDisc = Math.min(
+    BLOCO.passoAlt,
+    (largura - 2 * BLOCO.discMargem - BLOCO.discFolgaMeio) / (MAX_DISCURSIVA_PAPEL + 2),
+  );
+  const yTituloDisc = altura + BLOCO.discTitulo;
+  const yDisc = yTituloDisc + BLOCO.discLinha;
   const x0 = largura / 2 - largCols / 2;
   const m = BLOCO.marcador / 2;
 
@@ -251,6 +362,7 @@ export function moldeBloco(numQuestoes: number, numAlternativas: number, largura
     tipo: "bloco",
     largura,
     altura,
+    extraBaixo: maxDisc === null ? undefined : yDisc - altura + BLOCO.raio + 1,
     marcadores: [
       [m, m],
       [largura - m, m],
@@ -258,7 +370,22 @@ export function moldeBloco(numQuestoes: number, numAlternativas: number, largura
       [m, altura - m],
     ],
     ladoMarcador: BLOCO.marcador,
-    orientacao: { x: BLOCO.marcador + 3.5 + BLOCO.orient / 2, y: m, lado: BLOCO.orient },
-    layout: { bolinhas, numeros, cabecalhos, codigo, passoLinha: BLOCO.passoLinha, passoAlt: BLOCO.passoAlt },
+    orientacao: {
+      x: BLOCO.marcador + 3.5 + BLOCO.orient / 2,
+      y: maxDisc === null ? m : m + BLOCO.discOrientDesce,
+      lado: BLOCO.orient,
+    },
+    layout: {
+      bolinhas,
+      numeros,
+      cabecalhos,
+      codigo,
+      passoLinha: BLOCO.passoLinha,
+      passoAlt: BLOCO.passoAlt,
+      discursiva:
+        maxDisc === null
+          ? undefined
+          : linhaDiscursiva(maxDisc, largura / 2, yDisc, BLOCO.raio, passoDisc, BLOCO.discFolgaMeio, yTituloDisc),
+    },
   };
 }

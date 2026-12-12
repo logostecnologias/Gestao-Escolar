@@ -44,11 +44,14 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     const linhas = prova.alunos.map((a) => {
       const r = porNumero.get(a.numero);
       const g = a.idAluno ? naGrade.get(a.idAluno) : undefined;
+      const c = r ? corrigir(prova.gabarito, r.respostas, prova.valor, prova.valorDiscursiva, r.discursiva ?? null) : null;
       return {
         numero: a.numero,
         nome: a.nome,
         idAluno: a.idAluno,
-        nota: r ? corrigir(prova.gabarito, r.respostas, prova.valor).nota : null,
+        // falta a discursiva: sem nota (o Geduc nunca recebe só a parte das objetivas)
+        nota: c && !c.discursivaPendente ? c.nota : null,
+        faltaDiscursiva: !!c?.discursivaPendente,
         geduc: g?.notas ?? null,
         transferido: g?.transferido ?? false,
       };
@@ -96,7 +99,9 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     for (const a of prova.alunos) {
       const r = porNumero.get(a.numero);
       if (!r || !a.idAluno || !escolhidos.has(a.idAluno)) continue;
-      notas.set(a.idAluno, corrigir(prova.gabarito, r.respostas, prova.valor).nota);
+      const c = corrigir(prova.gabarito, r.respostas, prova.valor, prova.valorDiscursiva, r.discursiva ?? null);
+      if (c.discursivaPendente) continue; // nota incompleta não vai ao Geduc
+      notas.set(a.idAluno, c.nota);
     }
     if (notas.size === 0) throw new ErroGeduc("Nenhum aluno com nota para enviar.", "validacao");
 

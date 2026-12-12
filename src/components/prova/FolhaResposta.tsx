@@ -10,11 +10,11 @@
 import {
   LADO_MARCADOR,
   MARCADORES,
-  ORIENTACAO,
   PAGINA,
+  TITULO_DISCURSIVA,
   bitsDoCodigo,
   codigoDaProva,
-  montarLayout,
+  moldeCartao,
 } from "@/lib/prova/layout";
 
 export interface DadosFolha {
@@ -25,6 +25,8 @@ export interface DadosFolha {
   dataProva: string | null;
   numQuestoes: number;
   numAlternativas: number;
+  /** valor das discursivas (0 = prova só objetiva: sem a linha de bolinhas) */
+  valorDiscursiva?: number;
 }
 
 const FONTE = "Lexend, Arial, Helvetica, sans-serif";
@@ -47,7 +49,11 @@ export function FolhaResposta({
   nome?: string;
   className?: string;
 }) {
-  const lay = montarLayout(prova.numQuestoes, prova.numAlternativas);
+  const molde = moldeCartao(prova.numQuestoes, prova.numAlternativas, prova.valorDiscursiva ?? 0);
+  const lay = molde.layout;
+  // com a linha das discursivas, o quadradinho de orientação muda de lugar (o leitor sabe que ela existe)
+  const ORIENTACAO = molde.orientacao;
+  const disc = lay.discursiva;
   const bits = bitsDoCodigo(numero, codigoDaProva(prova.id));
   const meioM = LADO_MARCADOR / 2;
   const linhaInfo = [prova.nomeTurma, prova.nomeDisciplina, dataBR(prova.dataProva)].filter(Boolean).join("  ·  ");
@@ -159,6 +165,30 @@ export function FolhaResposta({
           </text>
         </g>
       ))}
+
+      {/* nota das discursivas: a SOMA de todas, pintada pelo professor */}
+      {disc && (
+        <g>
+          <text x={disc.titulo.x} y={disc.titulo.y} textAnchor="middle" fontSize="2.9" fontWeight="700" fill="#222">
+            {TITULO_DISCURSIVA}
+          </text>
+          {disc.inteiros.map((b) => (
+            <g key={`d${b.alternativa}`}>
+              <circle cx={b.x} cy={b.y} r={b.r} fill="none" stroke="#666" strokeWidth="0.3" />
+              <text x={b.x} y={b.y + 0.9} textAnchor="middle" fontSize="2.5" fill="#b5b5b5">
+                {b.alternativa}
+              </text>
+            </g>
+          ))}
+          <circle cx={disc.meio.x} cy={disc.meio.y} r={disc.meio.r} fill="none" stroke="#666" strokeWidth="0.3" />
+          <text x={disc.meio.x} y={disc.meio.y + 0.9} textAnchor="middle" fontSize="2.5" fill="#b5b5b5">
+            ,5
+          </text>
+          <text x={disc.titulo.x} y={disc.y + disc.meio.r + 4} textAnchor="middle" fontSize="2.4" fill="#777">
+            Pinte um número e, se a soma tiver meio ponto, também o ,5 (ex.: 3 e ,5 = 3,5). Em branco = lançar no app.
+          </text>
+        </g>
+      )}
 
       {/* rodapé */}
       <text x="105" y="291" textAnchor="middle" fontSize="2.5" fill="#999">

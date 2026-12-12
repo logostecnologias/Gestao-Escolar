@@ -49,6 +49,7 @@ function cinzaDe(fonte: CanvasImageSource, w: number, h: number, max: number, ca
 export function Scanner({
   numQuestoes,
   numAlternativas,
+  valorDiscursiva = 0,
   pausado,
   onLido,
   aviso,
@@ -56,6 +57,8 @@ export function Scanner({
 }: {
   numQuestoes: number;
   numAlternativas: number;
+  /** valor das discursivas da prova (lê a linha da nota delas, se impressa) */
+  valorDiscursiva?: number;
   pausado: boolean;
   /** `confirmada`: duas leituras seguidas deram exatamente o mesmo resultado */
   onLido: (r: ResultadoLeitura, confirmada: boolean, recorte: FotoGabarito | null) => void;
@@ -159,7 +162,7 @@ export function Scanner({
     if (estado !== "ao-vivo") return;
     let parar = false;
     let timer: ReturnType<typeof setTimeout>;
-    const moldes = moldesDaProva(numQuestoes, numAlternativas);
+    const moldes = moldesDaProva(numQuestoes, numAlternativas, valorDiscursiva);
 
     const entregar = (r: ResultadoLeitura, confirmada: boolean, cantos: Ponto[], img: ImagemCinza) => {
       travadoRef.current = cantos;
@@ -175,7 +178,7 @@ export function Scanner({
       // a foto do gabarito sai do MESMO quadro que deu esta leitura
       let recorte: FotoGabarito | null = null;
       try {
-        recorte = recortarGabarito(img, r, numQuestoes, numAlternativas);
+        recorte = recortarGabarito(img, r, numQuestoes, numAlternativas, valorDiscursiva);
       } catch {
         recorte = null;
       }
@@ -223,7 +226,7 @@ export function Scanner({
             setDica("Segure firme…");
             if (estaveisRef.current >= QUADROS_ESTAVEIS) {
               const cheio = cinzaDe(v, v.videoWidth, v.videoHeight, MAX_LEITURA, trabalho());
-              const r = lerCartao(cheio.img, numQuestoes, numAlternativas);
+              const r = lerCartao(cheio.img, numQuestoes, numAlternativas, valorDiscursiva);
               if (r) {
                 const cand = candidatoRef.current;
                 tentativasRef.current++;
@@ -248,7 +251,7 @@ export function Scanner({
       parar = true;
       clearTimeout(timer);
     };
-  }, [estado, numQuestoes, numAlternativas, desenhar, trabalho]);
+  }, [estado, numQuestoes, numAlternativas, valorDiscursiva, desenhar, trabalho]);
 
   // ---- foto (fallback e alternativa) ----
   async function lerArquivo(arq: File) {
@@ -257,12 +260,12 @@ export function Scanner({
       const bmp = await createImageBitmap(arq);
       const { img } = cinzaDe(bmp, bmp.width, bmp.height, MAX_LEITURA, trabalho());
       bmp.close?.();
-      const r = lerCartao(img, numQuestoes, numAlternativas);
+      const r = lerCartao(img, numQuestoes, numAlternativas, valorDiscursiva);
       // foto avulsa: uma leitura só — nunca conta como confirmada
       if (r) {
         let recorte: FotoGabarito | null = null;
         try {
-          recorte = recortarGabarito(img, r, numQuestoes, numAlternativas);
+          recorte = recortarGabarito(img, r, numQuestoes, numAlternativas, valorDiscursiva);
         } catch {
           recorte = null;
         }

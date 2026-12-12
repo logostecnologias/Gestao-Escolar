@@ -101,6 +101,11 @@ grant select, insert, update, delete on public.chamadas to service_role;
 alter table public.provas add column if not exists assuntos text[] not null default '{}';
 alter table public.provas add column if not exists origem_id uuid references public.provas(id) on delete set null;
 
+-- Discursivas (migração 12/12/2026): quanto valem somadas (0 = só objetivas)
+-- e a nota de cada aluno (a soma de todas; null = ainda não lançada).
+alter table public.provas add column if not exists valor_discursiva numeric(6,2) not null default 0;
+alter table public.prova_respostas add column if not exists discursiva numeric(6,2);
+
 -- Anotações e ocorrências por aluno. Só o professor que escreveu enxerga.
 create table if not exists public.anotacoes (
   id          uuid primary key default gen_random_uuid(),

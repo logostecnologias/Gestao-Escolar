@@ -14,7 +14,7 @@
  * reaproveitadas em todas as cópias, então 40 alunos não viram 40× o tamanho.
  */
 import type { PDFDocument as TPDFDocument, PDFFont, PDFPage, PDFEmbeddedPage } from "pdf-lib";
-import { bitsDoCodigo, codigoDaProva, moldeBloco, type Molde } from "./layout";
+import { TITULO_DISCURSIVA_CURTO, alturaImpressa, bitsDoCodigo, codigoDaProva, moldeBloco, type Molde } from "./layout";
 
 const MM = 72 / 25.4; // pontos por milímetro
 /** Distância do bloco até a borda de baixo do papel (impressoras não imprimem rente). */
@@ -28,6 +28,8 @@ export interface DadosProvaPdf {
   titulo: string;
   numQuestoes: number;
   numAlternativas: number;
+  /** valor das discursivas (0 = sem a linha da nota delas no bloco) */
+  valorDiscursiva?: number;
 }
 
 export interface CopiaAluno {
@@ -128,7 +130,7 @@ function medidasBloco(molde: Molde, larguraPaginaMm: number, tamanho?: number) {
   const cabe = tamanhoQueCabe(molde, larguraPaginaMm);
   const pedido = tamanho ?? 1;
   const escala = Math.max(TAMANHO_MIN, Math.min(pedido, TAMANHO_MAX, cabe));
-  const reservado = MARGEM_BAIXO + (molde.altura + FOLGA) * escala + 3;
+  const reservado = MARGEM_BAIXO + (alturaImpressa(molde) + FOLGA) * escala + 3;
   return { escala, reservado };
 }
 
@@ -158,7 +160,7 @@ export function posicaoBloco(
   const { escala: k } = medidasBloco(molde, larguraMm, tamanho);
   const p = posicao ?? {
     x: (larguraMm - (molde.largura + 2 * FOLGA) * k) / 2,
-    y: alturaMm - MARGEM_BAIXO - (molde.altura + 2 * FOLGA) * k,
+    y: alturaMm - MARGEM_BAIXO - (alturaImpressa(molde) + 2 * FOLGA) * k,
   };
   return {
     k,
@@ -175,7 +177,7 @@ export async function analisarPdf(bytes: ArrayBuffer, prova: DadosProvaPdf): Pro
   const larguraMm = t.largura / MM;
   const alturaMm = t.altura / MM;
   if (larguraMm < 90 || alturaMm < 120) throw new ErroPdf("A página do PDF é pequena demais para o gabarito.");
-  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
+  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas, prova.valorDiscursiva ?? 0);
   const cabe = tamanhoQueCabe(molde, larguraMm);
   if (cabe < TAMANHO_MIN) throw new ErroPdf("A página do PDF é estreita demais para o gabarito.");
   return {
@@ -183,7 +185,7 @@ export async function analisarPdf(bytes: ArrayBuffer, prova: DadosProvaPdf): Pro
     larguraMm,
     alturaMm,
     blocoLarguraBase: molde.largura + 2 * FOLGA,
-    blocoAlturaBase: molde.altura + 2 * FOLGA,
+    blocoAlturaBase: alturaImpressa(molde) + 2 * FOLGA,
     tamanhoPadrao: Math.min(1, cabe),
     tamanhoMax: Math.min(TAMANHO_MAX, cabe),
   };
@@ -193,10 +195,10 @@ export async function analisarPdf(bytes: ArrayBuffer, prova: DadosProvaPdf): Pro
 export async function gerarPdfBloco(prova: DadosProvaPdf, copia: CopiaAluno): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await libPdf();
   const doc = await PDFDocument.create();
-  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
+  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas, prova.valorDiscursiva ?? 0);
   const k = 1; // a prévia escala a imagem
   const w = (molde.largura + 2 * FOLGA) * k * MM;
-  const h = (molde.altura + 2 * FOLGA) * k * MM;
+  const h = (alturaImpressa(molde) + 2 * FOLGA) * k * MM;
   const pagina = doc.addPage([w, h]);
   const fontes: Fontes = {
     normal: await doc.embedFont(StandardFonts.Helvetica),
@@ -276,12 +278,12 @@ function desenharBloco(
   const cinza = (v: number) => rgb(v / 255, v / 255, v / 255);
 
   // fundo branco com contorno leve
-  const fundo = P(-FOLGA, molde.altura + FOLGA);
+  const fundo = P(-FOLGA, alturaImpressa(molde) + FOLGA);
   pagina.drawRectangle({
     x: fundo.x,
     y: fundo.y,
     width: L(molde.largura + 2 * FOLGA),
-    height: L(molde.altura + 2 * FOLGA),
+    height: L(alturaImpressa(molde) + 2 * FOLGA),
     color: rgb(1, 1, 1),
     borderColor: cinza(150),
     borderWidth: L(0.25),
@@ -377,6 +379,28 @@ function desenharBloco(
       pagina.drawText(letra, { x: pl.x - w / 2, y: pl.y, size: tamDentro, font: f.normal, color: cinza(181) });
     }
   }
+
+  // nota das discursivas: a SOMA de todas, pintada pelo professor
+  const d = molde.layout.discursiva;
+  if (d) {
+    const titulo = limpar(f.negrito, TITULO_DISCURSIVA_CURTO);
+    // abaixo do quadro: pode usar a largura toda (menos uma folga)
+    const cabe = L(molde.largura - 2);
+    const tam = Math.min(L(2.2), (L(2.2) * cabe) / f.negrito.widthOfTextAtSize(titulo, L(2.2)));
+    const wt = f.negrito.widthOfTextAtSize(titulo, tam);
+    const pt = P(d.titulo.x, d.titulo.y);
+    pagina.drawText(titulo, { x: pt.x - wt / 2, y: pt.y, size: tam, font: f.negrito, color: cinza(20) });
+    const bolinha = (b: { x: number; y: number; r: number }, rotulo: string) => {
+      const c = P(b.x, b.y);
+      pagina.drawCircle({ x: c.x, y: c.y, size: L(b.r), borderColor: cinza(100), borderWidth: L(0.25) });
+      const tr = rotulo.length > 1 ? L(1.6) : tamDentro;
+      const w = f.normal.widthOfTextAtSize(rotulo, tr);
+      const pl = P(b.x, b.y + 0.62);
+      pagina.drawText(rotulo, { x: pl.x - w / 2, y: pl.y, size: tr, font: f.normal, color: cinza(181) });
+    };
+    for (const b of d.inteiros) bolinha(b, String(b.alternativa));
+    bolinha(d.meio, ",5");
+  }
 }
 
 /**
@@ -412,7 +436,7 @@ export async function gerarProvasPdf(
     negrito: await saida.embedFont(StandardFonts.HelveticaBold),
   };
 
-  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas);
+  const molde = moldeBloco(prova.numQuestoes, prova.numAlternativas, prova.valorDiscursiva ?? 0);
   const codProva = codigoDaProva(prova.id);
   const ultimaIdx = paginasOrig.length - 1;
 

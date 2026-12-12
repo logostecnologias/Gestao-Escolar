@@ -18,7 +18,14 @@ export interface Prova {
   numAlternativas: number;
   /** 'A'..'E', '' (não definida) ou '*' (anulada — vale para todos). */
   gabarito: string[];
+  /** valor TOTAL da prova (objetivas + discursivas) */
   valor: number;
+  /**
+   * Quanto valem, somadas, as questões discursivas (0 = prova só de objetivas).
+   * As objetivas valem `valor - valorDiscursiva`. A nota das discursivas é UMA
+   * por aluno — a soma de todas — pintada no gabarito (até 10) ou lançada no app.
+   */
+  valorDiscursiva: number;
   alunos: AlunoProva[];
   /** Assunto de cada questão (banco de questões); '' = sem assunto. Mesmo tamanho do gabarito. */
   assuntos: string[];
@@ -37,6 +44,7 @@ export interface ProvaAnterior {
   numQuestoes: number;
   numAlternativas: number;
   valor: number;
+  valorDiscursiva: number;
   gabaritoCompleto: boolean;
   temAssuntos: boolean;
   criadoEm: string;
@@ -63,21 +71,41 @@ export interface RespostaAluno {
   nome: string;
   respostas: string[];
   lidoEm: string;
+  /** soma das discursivas do aluno; null/ausente = ainda não lançada */
+  discursiva?: number | null;
 }
 
 export interface Correcao {
   acertos: number;
   /** questões que contam (com gabarito definido) */
   validas: number;
+  /** nota final: objetivas + discursivas (sem discursiva lançada, só as objetivas) */
   nota: number;
   /** por questão: true acertou, false errou, null não conta */
   porQuestao: (boolean | null)[];
+  /** parte das objetivas (vale `valor - valorDiscursiva`) */
+  notaObjetiva: number;
+  /** nota das discursivas, ou null se a prova não tem ou ainda não foi lançada */
+  discursiva: number | null;
+  /** a prova tem discursivas e a nota delas ainda não foi lançada */
+  discursivaPendente: boolean;
 }
 
 export const ANULADA = "*";
 export const MULTIPLA = "#";
 
-export function corrigir(gabarito: string[], respostas: string[], valor: number): Correcao {
+/**
+ * Corrige um aluno. `valor` é o total da prova; com discursivas, as objetivas
+ * valem `valor - valorDiscursiva` e a nota final soma a das discursivas.
+ * Discursiva não lançada: a nota fica só com as objetivas e `discursivaPendente`.
+ */
+export function corrigir(
+  gabarito: string[],
+  respostas: string[],
+  valor: number,
+  valorDiscursiva = 0,
+  discursiva: number | null | undefined = null,
+): Correcao {
   let acertos = 0;
   let validas = 0;
   const porQuestao = gabarito.map((g, i) => {
@@ -87,11 +115,15 @@ export function corrigir(gabarito: string[], respostas: string[], valor: number)
     if (ok) acertos++;
     return ok;
   });
-  const nota = validas ? Math.round((valor * acertos * 10) / validas) / 10 : 0;
-  return { acertos, validas, nota, porQuestao };
+  const temDisc = valorDiscursiva > 0;
+  const valorObj = Math.max(0, valor - (temDisc ? valorDiscursiva : 0));
+  const notaObjetiva = validas ? Math.round((valorObj * acertos * 10) / validas) / 10 : 0;
+  const disc = temDisc && typeof discursiva === "number" && Number.isFinite(discursiva) ? discursiva : null;
+  const nota = Math.round((notaObjetiva + (disc ?? 0)) * 100) / 100;
+  return { acertos, validas, nota, porQuestao, notaObjetiva, discursiva: disc, discursivaPendente: temDisc && disc === null };
 }
 
 /** "2,5" / "10" */
 export function formatarNota(n: number): string {
-  return n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+  return n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }

@@ -1992,3 +1992,115 @@
   font-size: 0.86rem;
   color: var(--tinta);
 }
+
+/* ---------- nota das discursivas ---------- */
+.conferir-disc {
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: #fff;
+  padding: 10px 12px 12px;
+}
+.conferir-disc[data-pendente] {
+  border-color: var(--ocre-escuro);
+  background: var(--ocre-claro);
+}
+.conferir-disc-sub {
+  margin: -4px 0 8px;
+  font-size: 0.84rem;
+  color: var(--tinta-suave);
+}
+.conferir-notas button {
+  min-width: 44px;
+}
+.conferir-letras .conferir-meio {
+  border-style: dashed;
+}
+.conferir-letras button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.conferir-disc-campo {
+  margin: 10px 0 0;
+}
+.conferir-disc-campo input[aria-invalid] {
+  border-color: var(--erro, #c0392b);
+}
+.disc-config {
+  margin: 20px 0;
+}
+.disc-config h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.disc-config p {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
+  color: var(--tinta-suave);
+}
+.disc-config .campo {
+  margin: 0;
+  max-width: 260px;
+}
+.disc-config .disc-aviso {
+  margin: 10px 0 0;
+  color: var(--tinta);
+  font-size: 0.88rem;
+}
+.dica-campo {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.86rem;
+  color: var(--tinta-suave);
+}
+.disc-aluno {
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: #fff;
+}
+.disc-aluno-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.92rem;
+  margin-bottom: 8px;
+}
+.disc-aluno-linha small {
+  color: var(--tinta-suave);
+}
+.disc-aluno-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.disc-aluno-campo label {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.disc-aluno-campo input {
+  width: 110px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--linha);
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-size: 1rem;
+}
+.linha-nota-topo .nota[data-parcial] {
+  background: #eef0ef;
+  color: var(--tinta);
+}
+.falta-disc {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #7a5a00;
+  line-height: 1;
+}
+.boletim td.b-parcial {
+  color: var(--tinta-suave);
+}

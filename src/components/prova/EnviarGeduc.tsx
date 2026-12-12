@@ -17,6 +17,8 @@ interface Linha {
   nome: string;
   idAluno: string;
   nota: number | null;
+  /** corrigido, mas falta a nota das discursivas: não vai nota parcial ao Geduc */
+  faltaDiscursiva?: boolean;
   geduc: string[] | null;
   transferido: boolean;
 }
@@ -112,7 +114,8 @@ export function EnviarGeduc({
     return dados.linhas.map((l) => {
       const atual = l.geduc?.[coluna] ?? "";
       let motivo = "";
-      if (l.nota === null) motivo = "sem cartão";
+      if (l.faltaDiscursiva) motivo = "falta a discursiva";
+      else if (l.nota === null) motivo = "sem cartão";
       else if (!l.idAluno || !l.geduc) motivo = "não está no Geduc";
       else if (l.transferido) motivo = "transferido";
       const pode = !motivo;

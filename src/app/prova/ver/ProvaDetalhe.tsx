@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { codigoDaProva } from "@/lib/prova/layout";
-import type { ResultadoLeitura } from "@/lib/prova/omr";
+import type { LeituraDiscursiva, ResultadoLeitura } from "@/lib/prova/omr";
 import type { FotoGabarito } from "@/lib/prova/recorte";
-import { ConferirNaFoto } from "@/components/prova/ConferirNaFoto";
+import { ConferirDiscursiva, ConferirNaFoto } from "@/components/prova/ConferirNaFoto";
 import { corrigir, formatarNota, MULTIPLA, type Prova, type RespostaAluno } from "@/lib/prova/tipos";
 import { SemSessao, isoParaBR, pedir } from "@/lib/prova/http";
 import { Topo } from "@/components/Topo";
@@ -13,7 +13,7 @@ import { Icone } from "@/components/Icone";
 import { FolhaResposta } from "@/components/prova/FolhaResposta";
 import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
 import { Scanner, type AvisoScanner } from "@/components/prova/Scanner";
-import { decidir } from "@/lib/prova/automatico";
+import { decidir, discursivaLida } from "@/lib/prova/automatico";
 import { ProvaPdf } from "@/components/prova/ProvaPdf";
 import { EscolherAlunos, useEscolhaDeAlunos } from "@/components/prova/EscolherAlunos";
 import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
@@ -51,16 +51,37 @@ interface Leitura {
   pendentes?: number[];
   /** letra que a câmera achou em cada questão (dica nas marcas fracas) */
   sugestoes?: string[];
+  /** nota das discursivas escolhida (lida firme no papel ou tocada); undefined = lançar depois */
+  discursiva?: number;
+  /** o que a câmera viu na linha das discursivas */
+  discLida?: LeituraDiscursiva;
+  /** marca fraca / 2+ bolinhas / acima do valor na nota das discursivas: o professor escolhe */
+  discPendente?: boolean;
 }
 
-/** Respostas da câmera prontas para o painel: marca fraca fica pendente, sem letra. */
-function paraConferir(r: ResultadoLeitura): Pick<Leitura, "respostas" | "fracas" | "pendentes" | "sugestoes"> {
+type ParaConferir = Pick<
+  Leitura,
+  "respostas" | "fracas" | "pendentes" | "sugestoes" | "discursiva" | "discLida" | "discPendente"
+>;
+
+/**
+ * Respostas da câmera prontas para o painel: marca fraca fica pendente, sem
+ * letra. Na nota das discursivas, o mesmo: só entra sozinha se lida firme e
+ * dentro do valor; marca fraca, 2+ bolinhas ou acima do valor ficam pendentes.
+ */
+function paraConferir(r: ResultadoLeitura, valorDiscursiva: number): ParaConferir {
   const pendentes = r.respostas.map((_, i) => (r.fracas?.[i] ? i : -1)).filter((i) => i >= 0);
+  const d = valorDiscursiva > 0 ? r.discursiva : undefined;
+  const lida = d ? discursivaLida(r) : undefined;
+  const dentro = lida !== undefined && lida <= valorDiscursiva;
   return {
     respostas: r.respostas.map((v, i) => (r.fracas?.[i] ? "" : v)),
     fracas: r.fracas,
     pendentes,
     sugestoes: r.respostas,
+    discursiva: dentro ? lida : undefined,
+    discLida: d,
+    discPendente: !!d && d.estado !== "vazia" && !dentro,
   };
 }
 
@@ -88,6 +109,9 @@ export default function ProvaDetalhe() {
   // assunto de cada questão (banco de questões)
   const [assuntos, setAssuntos] = useState<string[]>([]);
   const [assSujo, setAssSujo] = useState(false);
+  // quanto valem as discursivas ("" ou "0" = prova só objetiva)
+  const [vDisc, setVDisc] = useState("");
+  const [discSujo, setDiscSujo] = useState(false);
   const [salvandoGab, setSalvandoGab] = useState(false);
 
   // cartões
@@ -107,6 +131,7 @@ export default function ProvaDetalhe() {
     nome: string;
     nota: number;
     respostas: string[];
+    discursiva?: number;
     recorte: FotoGabarito | null;
   } | null>(null);
   const [rearmar, setRearmar] = useState(0);
@@ -119,6 +144,9 @@ export default function ProvaDetalhe() {
   const [aberto, setAberto] = useState<number | null>(null);
   const [edicao, setEdicao] = useState<string[] | null>(null);
   const [enviarGeduc, setEnviarGeduc] = useState(false);
+  // nota das discursivas sendo digitada na aba Notas (por aluno)
+  const [discEdit, setDiscEdit] = useState<{ numero: number; texto: string } | null>(null);
+  const [salvandoDisc, setSalvandoDisc] = useState(false);
 
   const tratar = useCallback(
     (e: unknown) => {
@@ -140,6 +168,7 @@ export default function ProvaDetalhe() {
         setGab(d.prova.gabarito);
         setAssuntos(d.prova.assuntos);
         setValor(formatarNota(d.prova.valor));
+        setVDisc(d.prova.valorDiscursiva > 0 ? formatarNota(d.prova.valorDiscursiva) : "");
         // gabarito já pronto e nenhuma aba pedida: abre direto em Corrigir
         if (!abaPedida && d.prova.gabarito.length > 0 && d.prova.gabarito.every(Boolean)) setAba("corrigir");
       })
@@ -195,6 +224,9 @@ export default function ProvaDetalhe() {
   }, [aviso]);
 
   const valorNum = Number(valor.replace(",", ".")) || prova?.valor || 10;
+  const valorDisc = prova?.valorDiscursiva ?? 0;
+  /** nota de um aluno corrigido: objetivas + discursivas (pendente conta 0 e é marcada) */
+  const corrigirAluno = (r: RespostaAluno) => corrigir(gab, r.respostas, valorNum, valorDisc, r.discursiva ?? null);
   const porNumero = useMemo(() => new Map(respostas.map((r) => [r.numero, r])), [respostas]);
 
   function trocarAba(a: Aba) {
@@ -215,15 +247,29 @@ export default function ProvaDetalhe() {
     try {
       // assuntos só vão quando mudaram (antes da migração a coluna não existe)
       const limpos = assuntos.map((a) => a.trim().replace(/\s+/g, " "));
+      const novoDisc = Number(vDisc.trim().replace(",", ".") || 0);
+      if (discSujo && !(Number.isFinite(novoDisc) && novoDisc >= 0 && (novoDisc === 0 || novoDisc < valorNum))) {
+        setErro(`As discursivas têm que valer de 0 até menos que ${formatarNota(valorNum)} (a prova inteira).`);
+        return;
+      }
       await pedir(`/api/provas/${prova.id}`, "PATCH", {
         gabarito: gab,
         valor: valorNum,
         ...(assSujo ? { assuntos: limpos } : {}),
+        ...(discSujo ? { valorDiscursiva: novoDisc } : {}),
       });
-      setProva({ ...prova, gabarito: gab, valor: valorNum, assuntos: assSujo ? limpos : prova.assuntos });
+      setProva({
+        ...prova,
+        gabarito: gab,
+        valor: valorNum,
+        assuntos: assSujo ? limpos : prova.assuntos,
+        valorDiscursiva: discSujo ? novoDisc : prova.valorDiscursiva,
+      });
       if (assSujo) setAssuntos(limpos);
+      if (discSujo) setVDisc(novoDisc > 0 ? formatarNota(novoDisc) : "");
       setGabSujo(false);
       setAssSujo(false);
+      setDiscSujo(false);
       setAviso("Gabarito salvo.");
     } catch (e) {
       tratar(e);
@@ -256,6 +302,8 @@ export default function ProvaDetalhe() {
         numerosDaLista: prova.alunos.map((a) => a.numero),
         codigoDaProva: codigo,
         jaSalvas: numeroOk ? porNumero.get(r.numero)?.respostas : undefined,
+        valorDiscursiva: valorDisc,
+        discursivaSalva: numeroOk ? porNumero.get(r.numero)?.discursiva : undefined,
       });
       if (d.acao === "ignorar") {
         const nome = prova.alunos.find((a) => a.numero === r.numero)?.nome ?? "";
@@ -263,12 +311,12 @@ export default function ProvaDetalhe() {
         return;
       }
       if (d.acao === "salvar") {
-        salvarAutomatico(r.numero, r.respostas, recorte);
+        salvarAutomatico(r.numero, r.respostas, recorte, valorDisc > 0 ? discursivaLida(r) : undefined);
         return;
       }
       // gabarito de outra prova: não sugere aluno nenhum (o professor escolhe, se for o caso)
       const sugerido = numeroOk && r.codProva === codigo ? r.numero : 0;
-      setLeitura({ numero: sugerido, nome: "", avisos: d.motivos, recorte, ...paraConferir(r) });
+      setLeitura({ numero: sugerido, nome: "", avisos: d.motivos, recorte, ...paraConferir(r, valorDisc) });
       return;
     }
 
@@ -283,7 +331,7 @@ export default function ProvaDetalhe() {
     }
     if (numero && !prova.alunos.some((a) => a.numero === numero)) numero = 0;
     if (numero && porNumero.has(numero)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
-    setLeitura({ numero, nome: "", avisos, recorte, ...paraConferir(r) });
+    setLeitura({ numero, nome: "", avisos, recorte, ...paraConferir(r, valorDisc) });
   }
 
   /**
@@ -308,19 +356,27 @@ export default function ProvaDetalhe() {
   }
 
   /** Salva sem perguntar (só chega aqui leitura confirmada e sem nenhuma dúvida). */
-  async function salvarAutomatico(numero: number, lidas: string[], recorte: FotoGabarito | null) {
+  async function salvarAutomatico(numero: number, lidas: string[], recorte: FotoGabarito | null, disc?: number) {
     if (!prova) return;
     const nome = prova.alunos.find((a) => a.numero === numero)?.nome ?? "";
     setSalvandoAuto(true);
     setErro("");
     try {
       await esperarFoto(numero);
-      await pedir(`/api/provas/${prova.id}/respostas?leitura=nova`, "PUT", { numero, nome, respostas: lidas });
-      const nova: RespostaAluno = { numero, nome, respostas: lidas, lidoEm: new Date().toISOString() };
+      await pedir(`/api/provas/${prova.id}/respostas?leitura=nova`, "PUT", {
+        numero,
+        nome,
+        respostas: lidas,
+        ...(disc !== undefined ? { discursiva: disc } : {}),
+      });
+      // sem discursiva lida, o servidor mantém a que já estava lançada
+      const discFinal = disc !== undefined ? disc : (porNumero.get(numero)?.discursiva ?? null);
+      const nova: RespostaAluno = { numero, nome, respostas: lidas, discursiva: discFinal, lidoEm: new Date().toISOString() };
       setRespostas((rs) => [...rs.filter((x) => x.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
-      const c = corrigir(gab, lidas, valorNum);
-      setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}` });
-      setUltimoSalvo({ numero, nome, nota: c.nota, respostas: lidas, recorte });
+      const c = corrigirAluno(nova);
+      const falta = c.discursivaPendente ? " · falta a discursiva" : "";
+      setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}${falta}` });
+      setUltimoSalvo({ numero, nome, nota: c.nota, respostas: lidas, discursiva: disc, recorte });
       guardarFoto(numero, nome, recorte);
     } catch (e) {
       if (e instanceof SemSessao) {
@@ -329,7 +385,14 @@ export default function ProvaDetalhe() {
       }
       // não salvou: abre o painel com a leitura, para não perder nada
       setErro(e instanceof Error ? e.message : "Não consegui salvar.");
-      setLeitura({ numero, nome: "", respostas: lidas, avisos: ["Não consegui salvar sozinho. Confira e toque em Salvar."], recorte });
+      setLeitura({
+        numero,
+        nome: "",
+        respostas: lidas,
+        discursiva: disc,
+        avisos: ["Não consegui salvar sozinho. Confira e toque em Salvar."],
+        recorte,
+      });
     } finally {
       setSalvandoAuto(false);
     }
@@ -348,6 +411,7 @@ export default function ProvaDetalhe() {
         numero: u.numero,
         nome: "",
         respostas: u.respostas,
+        discursiva: u.discursiva,
         recorte: u.recorte,
         avisos: ["Correção desfeita. Ajuste as respostas e salve, ou toque em Ler de novo."],
       });
@@ -376,6 +440,10 @@ export default function ProvaDetalhe() {
       setErro("Escolha a resposta das questões com marca fraca (veja a foto).");
       return;
     }
+    if (valorDisc > 0 && leitura.discPendente) {
+      setErro("Escolha a nota das discursivas (veja a foto) ou toque em Lançar depois.");
+      return;
+    }
     const numero = semLista ? proximoAvulso() : leitura.numero;
     const nome = semLista ? leitura.nome.trim() : prova.alunos.find((a) => a.numero === numero)?.nome ?? "";
     setSalvandoLeitura(true);
@@ -383,12 +451,26 @@ export default function ProvaDetalhe() {
     try {
       // ?leitura=nova: a foto antiga sai (a desta leitura vai logo em seguida)
       await esperarFoto(numero);
-      await pedir(`/api/provas/${prova.id}/respostas?leitura=nova`, "PUT", { numero, nome, respostas: leitura.respostas });
+      const disc = valorDisc > 0 ? leitura.discursiva : undefined;
+      await pedir(`/api/provas/${prova.id}/respostas?leitura=nova`, "PUT", {
+        numero,
+        nome,
+        respostas: leitura.respostas,
+        ...(disc !== undefined ? { discursiva: disc } : {}),
+      });
       guardarFoto(numero, nome, leitura.recorte);
-      const nova: RespostaAluno = { numero, nome, respostas: leitura.respostas, lidoEm: new Date().toISOString() };
+      const discFinal = disc !== undefined ? disc : (porNumero.get(numero)?.discursiva ?? null);
+      const nova: RespostaAluno = {
+        numero,
+        nome,
+        respostas: leitura.respostas,
+        discursiva: discFinal,
+        lidoEm: new Date().toISOString(),
+      };
       setRespostas((rs) => [...rs.filter((r) => r.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
-      const c = corrigir(gab, leitura.respostas, valorNum);
-      setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}` });
+      const c = corrigirAluno(nova);
+      const falta = c.discursivaPendente ? " · falta a discursiva" : "";
+      setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}${falta}` });
       setUltimoSalvo(null);
       setLeitura(null);
     } catch (e) {
@@ -413,6 +495,30 @@ export default function ProvaDetalhe() {
     }
   }
 
+  /** Lança (ou apaga, em branco) a nota das discursivas de um aluno já corrigido. */
+  async function salvarDiscNotas(numero: number, texto: string) {
+    if (!prova) return;
+    const limpo = texto.trim().replace(",", ".");
+    const v = limpo === "" ? null : Number(limpo);
+    if (v !== null && !(Number.isFinite(v) && v >= 0 && v <= valorDisc)) {
+      setErro(`A nota das discursivas vai de 0 a ${formatarNota(valorDisc)}.`);
+      return;
+    }
+    const nota = v === null ? null : Math.round(v * 100) / 100;
+    setSalvandoDisc(true);
+    setErro("");
+    try {
+      await pedir(`/api/provas/${prova.id}/respostas`, "PATCH", { numero, discursiva: nota });
+      setRespostas((rs) => rs.map((x) => (x.numero === numero ? { ...x, discursiva: nota } : x)));
+      setDiscEdit(null);
+      setAviso(nota === null ? "Nota das discursivas apagada." : "Nota das discursivas lançada.");
+    } catch (e) {
+      tratar(e);
+    } finally {
+      setSalvandoDisc(false);
+    }
+  }
+
   async function apagarLeitura(numero: number) {
     if (!prova || !confirm("Descartar a correção deste aluno?")) return;
     try {
@@ -426,7 +532,12 @@ export default function ProvaDetalhe() {
     }
   }
 
-  const notasDaTurma = useMemo(() => respostas.map((r) => corrigir(gab, r.respostas, valorNum).nota), [respostas, gab, valorNum]);
+  const notasDaTurma = useMemo(
+    () => respostas.map((r) => corrigir(gab, r.respostas, valorNum, valorDisc, r.discursiva ?? null).nota),
+    [respostas, gab, valorNum, valorDisc],
+  );
+  /** alunos corrigidos que ainda estão sem a nota das discursivas */
+  const semDiscursiva = valorDisc > 0 ? respostas.filter((r) => r.discursiva == null).length : 0;
   const estatisticas = useMemo(() => (prova ? resumirNotas(notasDaTurma, valorNum) : null), [prova, notasDaTurma, valorNum]);
   /** nº do cartão → nome (lista da prova + avulsos) */
   const nomes = useMemo(() => {
@@ -448,14 +559,22 @@ export default function ProvaDetalhe() {
 
   async function copiarNotas() {
     if (!prova) return;
-    const linhas = ["Nº\tAluno\tAcertos\tNota"];
+    const linhas = [valorDisc > 0 ? "Nº\tAluno\tAcertos\tObjetivas\tDiscursivas\tNota" : "Nº\tAluno\tAcertos\tNota"];
     const lista = prova.alunos.length
       ? prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome }))
       : respostas.map((r) => ({ numero: r.numero, nome: r.nome }));
     for (const a of lista) {
       const r = porNumero.get(a.numero);
-      const c = r ? corrigir(gab, r.respostas, valorNum) : null;
-      linhas.push(`${a.numero < 1000 ? a.numero : ""}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.nota) : ""}`);
+      const c = r ? corrigirAluno(r) : null;
+      const n = a.numero < 1000 ? a.numero : "";
+      if (valorDisc > 0) {
+        const disc = c ? (c.discursiva === null ? "pendente" : formatarNota(c.discursiva)) : "";
+        linhas.push(
+          `${n}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.notaObjetiva) : ""}\t${disc}\t${c ? formatarNota(c.nota) : ""}`,
+        );
+      } else {
+        linhas.push(`${n}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.nota) : ""}`);
+      }
     }
     try {
       await navigator.clipboard.writeText(linhas.join("\n"));
@@ -535,7 +654,7 @@ export default function ProvaDetalhe() {
             {ABAS.map((a) => (
               <button key={a.chave} aria-pressed={aba === a.chave} data-ativo={aba === a.chave || undefined} onClick={() => trocarAba(a.chave)}>
                 {a.rotulo}
-                {a.chave === "gabarito" && (gabSujo || assSujo || !gabCompleto) && <span className="ponto" aria-label="pendente" />}
+                {a.chave === "gabarito" && (gabSujo || assSujo || discSujo || !gabCompleto) && <span className="ponto" aria-label="pendente" />}
                 {a.chave === "notas" && respostas.length > 0 && <span className="cont">{respostas.length}</span>}
               </button>
             ))}
@@ -566,7 +685,11 @@ export default function ProvaDetalhe() {
                 <span>
                   <b>{marcadas}</b> de {prova.numQuestoes}
                 </span>
-                <span className="gab-vale">vale {formatarNota(prova.valor)} pts</span>
+                <span className="gab-vale">
+                  vale {formatarNota(prova.valor)} pts
+                  {prova.valorDiscursiva > 0 &&
+                    ` · objetivas ${formatarNota(prova.valor - prova.valorDiscursiva)} + discursivas ${formatarNota(prova.valorDiscursiva)}`}
+                </span>
               </div>
 
               {erro && <div className="alerta alerta-erro">{erro}</div>}
@@ -580,6 +703,39 @@ export default function ProvaDetalhe() {
                   setGabSujo(true);
                 }}
               />
+
+              <section className="cartao disc-config" aria-labelledby="disc-titulo">
+                <h2 id="disc-titulo">Questões discursivas</h2>
+                <p>
+                  Se a prova tem questões abertas, diga quanto elas valem <b>somadas</b>. As objetivas passam a valer o resto (
+                  {formatarNota(valorNum)} − discursivas). No gabarito impresso aparece uma linha de bolinhas para você pintar a
+                  soma dos pontos das discursivas de cada aluno — ou lance a nota depois, aqui no app.
+                </p>
+                <div className="campo">
+                  <label htmlFor="v-disc">Discursivas valem (opcional)</label>
+                  <input
+                    id="v-disc"
+                    inputMode="decimal"
+                    placeholder="0 = só objetivas"
+                    value={vDisc}
+                    onChange={(e) => {
+                      setVDisc(e.target.value.replace(/[^\d,.]/g, ""));
+                      setDiscSujo(true);
+                    }}
+                  />
+                </div>
+                {discSujo && respostas.length > 0 && (
+                  <p className="disc-aviso">
+                    Atenção: gabaritos já impressos não mudam. Mude antes de imprimir — os já corrigidos ficam com a nota recalculada.
+                  </p>
+                )}
+                {(() => {
+                  const v = Number(vDisc.replace(",", ".") || 0);
+                  return v > 10 ? (
+                    <p className="disc-aviso">Acima de 10 pontos a linha de bolinhas não cabe no papel: a nota é lançada só no app.</p>
+                  ) : null;
+                })()}
+              </section>
 
               <EditorAssuntos
                 assuntos={assuntos}
@@ -598,8 +754,8 @@ export default function ProvaDetalhe() {
 
             <div className="barra-fixa">
               <div className="dentro">
-                <button className="btn" onClick={salvarGabarito} disabled={!(gabSujo || assSujo) || salvandoGab}>
-                  {salvandoGab ? "Salvando…" : gabSujo || assSujo ? "Salvar gabarito" : "Gabarito salvo"}
+                <button className="btn" onClick={salvarGabarito} disabled={!(gabSujo || assSujo || discSujo) || salvandoGab}>
+                  {salvandoGab ? "Salvando…" : gabSujo || assSujo || discSujo ? "Salvar gabarito" : "Gabarito salvo"}
                 </button>
               </div>
             </div>
@@ -719,6 +875,7 @@ export default function ProvaDetalhe() {
             <Scanner
               numQuestoes={prova.numQuestoes}
               numAlternativas={prova.numAlternativas}
+              valorDiscursiva={valorDisc}
               pausado={!!leitura || salvandoAuto}
               onLido={cartaoLido}
               aviso={salvandoAuto ? { tipo: "info", texto: "Salvando…" } : selo}
@@ -741,6 +898,7 @@ export default function ProvaDetalhe() {
                 prova={prova}
                 gab={gab}
                 valor={valorNum}
+                valorDiscursiva={valorDisc}
                 leitura={leitura}
                 corrigidos={porNumero}
                 salvando={salvandoLeitura}
@@ -802,6 +960,12 @@ export default function ProvaDetalhe() {
               </div>
             )}
 
+            {semDiscursiva > 0 && (
+              <div className="alerta alerta-info">
+                {semDiscursiva === 1 ? "1 aluno está" : `${semDiscursiva} alunos estão`} sem a nota das discursivas — a nota
+                mostrada é só a das objetivas. Abra o aluno para lançar.
+              </div>
+            )}
             {respostas.length === 0 || !estatisticas ? (
               <div className="vazio">
                 <span className="vazio-icone">
@@ -826,7 +990,7 @@ export default function ProvaDetalhe() {
                     : respostas
                   ).map((a) => {
                     const r = porNumero.get(a.numero);
-                    const c = r ? corrigir(gab, r.respostas, valorNum) : null;
+                    const c = r ? corrigirAluno(r) : null;
                     const abertoAqui = aberto === a.numero && r;
                     return (
                       <div className="linha-nota" key={a.numero} data-aberto={abertoAqui || undefined}>
@@ -836,6 +1000,7 @@ export default function ProvaDetalhe() {
                           onClick={() => {
                             setAberto(abertoAqui ? null : a.numero);
                             setEdicao(null);
+                            setDiscEdit(null);
                           }}
                         >
                           <span className="ordem">{a.numero < 1000 ? a.numero : "•"}</span>
@@ -845,8 +1010,14 @@ export default function ProvaDetalhe() {
                               <span className="acertos">
                                 {c.acertos}/{c.validas}
                               </span>
-                              <span className="nota" data-baixa={abaixoDaMedia(c.nota, valorNum) || undefined}>
+                              <span
+                                className="nota"
+                                data-baixa={(!c.discursivaPendente && abaixoDaMedia(c.nota, valorNum)) || undefined}
+                                data-parcial={c.discursivaPendente || undefined}
+                                title={c.discursivaPendente ? "Falta a nota das discursivas" : undefined}
+                              >
                                 {formatarNota(c.nota)}
+                                {c.discursivaPendente && <small className="falta-disc">+ disc.?</small>}
                               </span>
                             </>
                           ) : (
@@ -856,6 +1027,45 @@ export default function ProvaDetalhe() {
                         {abertoAqui && r && (
                           <div className="linha-nota-corpo">
                             <FotoGabarito key={r.lidoEm} idProva={prova.id} numero={a.numero} nome={a.nome} />
+                            {valorDisc > 0 && c && (
+                              <div className="disc-aluno">
+                                <div className="disc-aluno-linha">
+                                  <span>
+                                    Objetivas <b>{formatarNota(c.notaObjetiva)}</b>
+                                  </span>
+                                  <span>
+                                    Discursivas{" "}
+                                    <b>{c.discursiva === null ? "não lançada" : formatarNota(c.discursiva)}</b>{" "}
+                                    <small>de {formatarNota(valorDisc)}</small>
+                                  </span>
+                                </div>
+                                <div className="disc-aluno-campo">
+                                  <label htmlFor={`disc-${a.numero}`}>Soma das discursivas</label>
+                                  <input
+                                    id={`disc-${a.numero}`}
+                                    inputMode="decimal"
+                                    placeholder={`0 a ${formatarNota(valorDisc)}`}
+                                    value={
+                                      discEdit?.numero === a.numero
+                                        ? discEdit.texto
+                                        : c.discursiva === null
+                                          ? ""
+                                          : formatarNota(c.discursiva)
+                                    }
+                                    onChange={(e) =>
+                                      setDiscEdit({ numero: a.numero, texto: e.target.value.replace(/[^\d,.]/g, "") })
+                                    }
+                                  />
+                                  <button
+                                    className="btn btn-auto"
+                                    disabled={discEdit?.numero !== a.numero || salvandoDisc}
+                                    onClick={() => discEdit && salvarDiscNotas(a.numero, discEdit.texto)}
+                                  >
+                                    {salvandoDisc && discEdit?.numero === a.numero ? "Salvando…" : "Lançar"}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                             <GradeQuestoes
                               valores={edicao ?? r.respostas}
                               numAlternativas={prova.numAlternativas}
@@ -983,6 +1193,7 @@ function PainelLeitura({
   prova,
   gab,
   valor,
+  valorDiscursiva,
   leitura,
   corrigidos,
   salvando,
@@ -993,6 +1204,7 @@ function PainelLeitura({
   prova: Prova;
   gab: string[];
   valor: number;
+  valorDiscursiva: number;
   leitura: Leitura;
   corrigidos: Map<number, RespostaAluno>;
   salvando: boolean;
@@ -1000,7 +1212,11 @@ function PainelLeitura({
   onSalvar: () => void;
   onDescartar: () => void;
 }) {
-  const c = corrigir(gab, leitura.respostas, valor);
+  // sem discursiva escolhida, vale a que já estava lançada (o servidor a mantém)
+  const discAtual =
+    leitura.discursiva !== undefined ? leitura.discursiva : (corrigidos.get(leitura.numero)?.discursiva ?? null);
+  const c = corrigir(gab, leitura.respostas, valor, valorDiscursiva, discAtual);
+  const discFalta = valorDiscursiva > 0 && !!leitura.discPendente;
   const semLista = prova.alunos.length === 0;
   const aluno = prova.alunos.find((a) => a.numero === leitura.numero);
   // questões para o professor conferir: em branco, 2+ marcas ou marca fraca
@@ -1076,6 +1292,7 @@ function PainelLeitura({
             <b>{formatarNota(c.nota)}</b>
             <span>
               {c.acertos}/{c.validas} acertos
+              {valorDiscursiva > 0 && (c.discursivaPendente ? " · sem discursiva" : ` · disc. ${formatarNota(c.discursiva ?? 0)}`)}
             </span>
           </div>
         </div>
@@ -1090,11 +1307,25 @@ function PainelLeitura({
             foto={leitura.recorte}
             numQuestoes={prova.numQuestoes}
             numAlternativas={prova.numAlternativas}
+            valorDiscursiva={valorDiscursiva}
             questoes={conferir}
             respostas={leitura.respostas}
             pendentes={semDecisao}
             sugestoes={leitura.sugestoes}
             onEscolher={marcar}
+          />
+        )}
+
+        {valorDiscursiva > 0 && (
+          <ConferirDiscursiva
+            foto={leitura.recorte}
+            numQuestoes={prova.numQuestoes}
+            numAlternativas={prova.numAlternativas}
+            valorDiscursiva={valorDiscursiva}
+            valor={leitura.discursiva}
+            pendente={discFalta}
+            lida={leitura.discLida}
+            onEscolher={(v) => onMudar({ ...leitura, discursiva: v, discPendente: false })}
           />
         )}
 
@@ -1110,12 +1341,14 @@ function PainelLeitura({
           <button className="btn btn-fantasma" onClick={onDescartar} disabled={salvando}>
             Ler de novo
           </button>
-          <button className="btn" onClick={onSalvar} disabled={salvando || semDecisao.length > 0}>
+          <button className="btn" onClick={onSalvar} disabled={salvando || semDecisao.length > 0 || discFalta}>
             {salvando
               ? "Salvando…"
               : semDecisao.length > 0
                 ? `Escolha ${semDecisao.length === 1 ? "1 questão" : `${semDecisao.length} questões`} acima`
-                : "Salvar e próximo"}
+                : discFalta
+                  ? "Escolha a nota das discursivas"
+                  : "Salvar e próximo"}
           </button>
         </div>
       </div>

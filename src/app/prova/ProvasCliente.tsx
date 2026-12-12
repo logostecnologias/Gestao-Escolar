@@ -38,6 +38,8 @@ export default function ProvasCliente() {
   const [numQuestoes, setNumQuestoes] = useState(10);
   const [numAlternativas, setNumAlternativas] = useState(4);
   const [valor, setValor] = useState("10");
+  // quanto as questões discursivas valem, somadas ("" = prova só objetiva)
+  const [valorDisc, setValorDisc] = useState("");
   const [ocupado, setOcupado] = useState("");
   const [semAula, setSemAula] = useState(false);
   // reaproveitar: prova antiga (de qualquer turma) que serve de ponto de partida
@@ -82,6 +84,7 @@ export default function ProvasCliente() {
     setNumQuestoes(p.numQuestoes);
     setNumAlternativas(p.numAlternativas);
     setValor(formatarNota(p.valor));
+    setValorDisc(p.valorDiscursiva > 0 ? formatarNota(p.valorDiscursiva) : "");
   }
 
   async function abrirNova() {
@@ -166,6 +169,7 @@ export default function ProvasCliente() {
         numQuestoes: base ? base.numQuestoes : numQuestoes,
         numAlternativas: base ? base.numAlternativas : numAlternativas,
         valor: Number(valor.replace(",", ".")),
+        valorDiscursiva: Number(valorDisc.replace(",", ".") || 0),
         gabarito,
         assuntos,
         origemId: base?.id ?? null,
@@ -307,6 +311,23 @@ export default function ProvasCliente() {
               <label htmlFor="valor">Vale (pontos)</label>
               <input id="valor" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
             </div>
+          </div>
+
+          <div className="campo">
+            <label htmlFor="valor-disc">Tem discursivas? Quanto valem somadas (opcional)</label>
+            <input
+              id="valor-disc"
+              inputMode="decimal"
+              placeholder="Deixe vazio se a prova é só de marcar"
+              value={valorDisc}
+              onChange={(e) => setValorDisc(e.target.value.replace(/[^\d,.]/g, ""))}
+            />
+            {Number(valorDisc.replace(",", ".") || 0) > 0 && (
+              <small className="dica-campo">
+                As objetivas valem o resto ({formatarNota(Math.max(0, Number(valor.replace(",", ".")) - Number(valorDisc.replace(",", "."))))}).
+                O gabarito impresso ganha uma linha de bolinhas para você pintar a soma das discursivas de cada aluno.
+              </small>
+            )}
           </div>
 
           {!base && (

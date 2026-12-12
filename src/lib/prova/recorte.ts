@@ -4,11 +4,14 @@
  * endireitado, em tons de cinza. É a prova de como a folha estava se o aluno
  * questionar a nota. Puro (sem DOM): a compressão em JPEG fica no navegador.
  */
-import { moldesDaProva, aplicar, homografia, type ImagemCinza, type ResultadoLeitura } from "./omr";
+import { alturaImpressa } from "./layout";
+import { moldeDaLeitura, aplicar, homografia, type ImagemCinza, type ResultadoLeitura } from "./omr";
 
 /** Foto recortada + onde ela fica no molde (para achar cada questão dentro dela). */
 export interface FotoGabarito extends ImagemCinza {
   tipo: ResultadoLeitura["tipo"];
+  /** o papel lido tinha a linha da nota das discursivas (muda o molde do bloco) */
+  comDiscursiva: boolean;
   /** pixels da foto por mm do molde */
   pxPorMm: number;
   /** coordenada (mm do molde) do canto de cima-esquerda da foto, nos dois eixos */
@@ -24,13 +27,15 @@ const FOLGA_MM = 2;
 
 export function recortarGabarito(
   img: ImagemCinza,
-  r: Pick<ResultadoLeitura, "cantos" | "tipo">,
+  r: Pick<ResultadoLeitura, "cantos" | "tipo" | "discursiva">,
   numQuestoes: number,
   numAlternativas: number,
+  valorDiscursiva = 0,
   ladoMax = LADO_MAX_FOTO,
 ): FotoGabarito | null {
-  const molde = moldesDaProva(numQuestoes, numAlternativas).find((m) => m.tipo === r.tipo);
-  if (!molde || r.cantos?.length !== 4) return null;
+  const comDiscursiva = r.discursiva !== undefined;
+  const molde = moldeDaLeitura(numQuestoes, numAlternativas, valorDiscursiva, r.tipo, comDiscursiva);
+  if (r.cantos?.length !== 4) return null;
   const H = homografia(
     molde.marcadores.map(([x, y]) => ({ x, y })),
     r.cantos,
@@ -40,7 +45,7 @@ export function recortarGabarito(
   const x0 = -FOLGA_MM;
   const y0 = -FOLGA_MM;
   const wMm = molde.largura + 2 * FOLGA_MM;
-  const hMm = molde.altura + 2 * FOLGA_MM;
+  const hMm = alturaImpressa(molde) + 2 * FOLGA_MM;
   const ppm = Math.min(PX_POR_MM_MAX, ladoMax / Math.max(wMm, hMm));
   const largura = Math.max(1, Math.round(wMm * ppm));
   const altura = Math.max(1, Math.round(hMm * ppm));
@@ -68,5 +73,5 @@ export function recortarGabarito(
       dados[v * largura + u] = topo * (1 - ay) + baixo * ay;
     }
   }
-  return { dados, largura, altura, tipo: r.tipo, pxPorMm: ppm, origemMm: x0 };
+  return { dados, largura, altura, tipo: r.tipo, comDiscursiva, pxPorMm: ppm, origemMm: x0 };
 }

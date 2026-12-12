@@ -124,6 +124,46 @@ data, e só dias com aula geram chamada.
    Notas mantém a foto. Provas corrigidas antes disso aparecem "Sem foto".
 5. **Notas**: média, maior/menor, acerto por questão e "Copiar notas" (cola
    direto numa planilha).
+
+   **Questões discursivas (opcional).** Na nova prova (ou depois, no
+   Gabarito) o professor diz quanto as discursivas valem **somadas** — campo
+   vazio = prova só de marcar. As objetivas passam a valer o resto
+   (`valor − valorDiscursiva`) e a nota final é objetivas + discursivas
+   (`corrigir` em [tipos.ts](src/lib/prova/tipos.ts)). Cada aluno tem **uma**
+   nota de discursiva: a soma dos pontos de todas as discursivas dele.
+   - **No papel** (só se as discursivas valem de 0,5 a 10): o cartão e o
+     bloco ganham a linha "NOTA DAS DISCURSIVAS — a soma de todas as questões
+     discursivas (só o professor pinta)" com bolinhas `,5 · 0 · 1 · … · máximo`.
+     O professor corrige as discursivas à mão e pinta a soma (um inteiro e, se
+     tiver meio ponto, o ,5). Cada bolinha tem lugar fixo (o inteiro k está
+     sempre no mesmo x), e o leitor olha sempre as 11 posições: se o valor mudar
+     depois de imprimir, nada se desloca e nota acima do valor vai para
+     conferência. No bloco, a linha fica **abaixo do quadro dos marcadores**
+     (o quadro é igual com ou sem ela). O papel com a linha avisa o leitor pela
+     posição do quadradinho de orientação (cartão: 7 mm à direita; bloco: 4 mm
+     abaixo) — é assim que o leitor sabe se a linha existe e nunca lê texto da
+     prova como nota. Folhas impressas antes de definir as discursivas
+     continuam sendo lidas (nota fica pendente).
+   - **Na câmera:** mesmos limites das questões. Nota firme e dentro do valor
+     salva sozinha com as objetivas. Linha em branco: as objetivas salvam e a
+     discursiva fica **pendente** (selo "falta a discursiva"). Marca fraca, 2+
+     bolinhas ou acima do valor: o painel mostra a foto da linha, nada
+     pré-escolhido, e "Salvar" trava até o professor escolher (ou tocar em
+     "Lançar depois"). Reler uma folha com a linha em branco não apaga a nota
+     já lançada.
+   - **No app:** em Notas, ao abrir o aluno, "Soma das discursivas" + Lançar
+     (`PATCH /api/provas/:id/respostas`). Aviso no topo enquanto houver aluno
+     sem a nota; a nota dele aparece com "+ disc.?" e conta só as objetivas.
+     **Aluno sem a discursiva não vai ao Geduc** (nunca vai nota parcial). No
+     boletim, nota parcial aparece com `*`; a planilha ganha as colunas
+     Objetivas e Discursivas.
+   - Diminuir o valor das discursivas abaixo de uma nota já lançada é
+     recusado; zerar transforma a prova em só objetiva (as notas ficam
+     guardadas, sem contar).
+   - Medido com fotos simuladas (cartão e bloco, 2,5 a 10 pontos, boa, média,
+     ruim, 480×640, sombra dura; impressas com e sem a linha; valor mudado
+     depois de imprimir): nenhuma nota errada salva sozinha, nenhuma objetiva
+     afetada.
 6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o bimestre e em
    qual sub-avaliação a prova entra (Nota 1…4 — já criadas pela escola no
    Geduc), confere aluno por aluno e envia. Vai para a tela "Registrar Notas"
@@ -178,7 +218,10 @@ página inteira ou só o rodapé no quadro. Para não confundir bolinha pintada 
 marcador, o leitor confere que as quinas do marcador, já endireitado, são pretas.
 
 Tabelas: `provas` e `prova_respostas` em [supabase/schema.sql](supabase/schema.sql)
-(rode o arquivo no SQL Editor do Supabase; ele é idempotente).
+(rode o arquivo no SQL Editor do Supabase; ele é idempotente). As discursivas
+usam `provas.valor_discursiva` e `prova_respostas.discursiva`
+([migracao-2026-12-12-discursiva.sql](supabase/migracao-2026-12-12-discursiva.sql));
+antes dessa migração o resto funciona e definir discursivas avisa para rodá-la.
 
 ## Segurança
 
