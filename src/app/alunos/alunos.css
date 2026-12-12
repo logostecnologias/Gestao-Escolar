@@ -17,6 +17,10 @@
   color: #6b5000;
   background: var(--ocre-claro);
 }
+.sinal-neutro {
+  color: var(--tinta-suave);
+  background: var(--papel);
+}
 .sinal[data-grave] {
   color: #9c2f1f;
   background: var(--falta-claro);

@@ -99,17 +99,37 @@ interface AlunoChamada {
   ordem: number;
   /** Marcação que já estava no Geduc (a primeira preenchida entre as aulas). */
   registro: Registro;
+  /**
+   * Aluno que saiu da turma: o Geduc ainda o lista, com "(TRANSFERÊNCIA
+   * EXTERNA)" no nome. Não entra na marcação aluno por aluno; aparece só
+   * no fim da revisão.
+   */
+  transferido: boolean;
 }
 
-/** Junta as linhas aluno-aula do Geduc em um aluno só, na ordem da lista. */
+const TRANSFERENCIA = /\(\s*transfer[^)]*\)/i;
+
+/**
+ * Junta as linhas aluno-aula do Geduc em um aluno só, na ordem da lista,
+ * com os transferidos no fim (fora da marcação).
+ */
 function agruparAlunos(linhas: AlunoDia[]): AlunoChamada[] {
   const porId = new Map<string, AlunoChamada>();
   for (const l of linhas) {
     const a = porId.get(l.idAluno);
-    if (!a) porId.set(l.idAluno, { idAluno: l.idAluno, nome: l.nome, ordem: l.ordem, registro: l.registro });
-    else if (!a.registro && l.registro) a.registro = l.registro;
+    if (!a) {
+      const transferido = TRANSFERENCIA.test(l.nome);
+      porId.set(l.idAluno, {
+        idAluno: l.idAluno,
+        nome: transferido ? l.nome.replace(TRANSFERENCIA, "").replace(/\s{2,}/g, " ").trim() : l.nome,
+        ordem: l.ordem,
+        registro: l.registro,
+        transferido,
+      });
+    } else if (!a.registro && l.registro) a.registro = l.registro;
   }
-  return [...porId.values()];
+  const todos = [...porId.values()];
+  return [...todos.filter((a) => !a.transferido), ...todos.filter((a) => a.transferido)];
 }
 
 /** Quantas aulas o dia tem (o maior nº de linhas de um mesmo aluno). */
@@ -170,7 +190,10 @@ export default function ChamadaCliente() {
   // tamanho padronizado do nome na tela de marcação
   const caixaNomeRef = useRef<HTMLDivElement>(null);
   const medidaNomeRef = useRef<HTMLDivElement>(null);
-  const nomes = useMemo(() => alunos.map((a) => a.nome), [alunos]);
+  // só os alunos ativos passam pela marcação (vêm primeiro em `alunos`);
+  // os transferidos ficam no fim e aparecem só na revisão
+  const naChamada = useMemo(() => alunos.filter((a) => !a.transferido).length, [alunos]);
+  const nomes = useMemo(() => alunos.filter((a) => !a.transferido).map((a) => a.nome), [alunos]);
   const tamNome = useTamanhoNome(nomes, caixaNomeRef, medidaNomeRef, fase === "marcar");
 
   // ----- 1) abrir registro da turma -----
@@ -283,7 +306,8 @@ export default function ChamadaCliente() {
       // começa todo mundo como está no Geduc (padrão: Presente)
       setMarcas(unicos.map((a) => (a.registro || "P") as Registro));
       setIdx(0);
-      setFase("marcar");
+      // turma só com transferidos: não há quem marcar, vai direto à revisão
+      setFase(unicos.some((a) => !a.transferido) ? "marcar" : "revisao");
     } catch {
       setErro("Sem conexão.");
       setFase("config");
@@ -294,7 +318,7 @@ export default function ChamadaCliente() {
   const total = alunos.length;
 
   function irPara(i: number) {
-    if (i >= total) setFase("revisao");
+    if (i >= naChamada) setFase("revisao");
     else setIdx(Math.max(0, i));
   }
 
@@ -381,6 +405,36 @@ export default function ChamadaCliente() {
     }
     return { p, a, j };
   }, [marcas]);
+
+  /** Uma linha da revisão: nome e os 3 botões de marcação. */
+  function linhaRevisao(a: AlunoChamada, i: number) {
+    return (
+      <div className="linha-aluno" key={a.idAluno}>
+        <span className="ordem">{a.ordem}</span>
+        <span className="nome">{a.nome}</span>
+        <div className="toggle">
+          {OPCOES.map((o) => (
+            <button
+              key={o.valor}
+              title={o.rotulo}
+              aria-label={o.rotulo}
+              aria-pressed={marcas[i] === o.valor}
+              data-ativo={marcas[i] === o.valor ? o.valor : undefined}
+              onClick={() =>
+                setMarcas((m) => {
+                  const n = [...m];
+                  n[i] = o.valor;
+                  return n;
+                })
+              }
+            >
+              {o.curto}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   // =================== RENDER ===================
 
@@ -509,12 +563,12 @@ export default function ChamadaCliente() {
         />
 
         <div className="progresso">
-          <div style={{ width: `${((idx + 1) / total) * 100}%` }} />
+          <div style={{ width: `${((idx + 1) / naChamada) * 100}%` }} />
         </div>
 
         <div className="palco">
           <span className="contador">
-            Aluno {idx + 1} de {total}
+            Aluno {idx + 1} de {naChamada}
             {aulasNoDia > 1 && ` · vale para as ${aulasNoDia} aulas de hoje`}
           </span>
           <div className="nome-caixa" ref={caixaNomeRef} style={{ position: "relative" }}>
@@ -573,7 +627,14 @@ export default function ChamadaCliente() {
         <Topo
           trilha={[{ rotulo: nomeTurma, href: rotaHub }, { rotulo: "Revisar" }]}
           acao={
-            <button className="btn-topo" onClick={() => setFase("marcar")}>
+            <button
+              className="btn-topo"
+              disabled={naChamada === 0}
+              onClick={() => {
+                setIdx((i) => Math.min(i, naChamada - 1));
+                setFase("marcar");
+              }}
+            >
               <span>
                 Voltar<span className="rotulo-largo">&nbsp;à chamada</span>
               </span>
@@ -613,34 +674,17 @@ export default function ChamadaCliente() {
             </div>
           </div>
 
-          <div className="lista-revisao">
-            {alunos.map((a, i) => (
-              <div className="linha-aluno" key={a.idAluno}>
-                <span className="ordem">{a.ordem}</span>
-                <span className="nome">{a.nome}</span>
-                <div className="toggle">
-                  {OPCOES.map((o) => (
-                    <button
-                      key={o.valor}
-                      title={o.rotulo}
-                      aria-label={o.rotulo}
-                      aria-pressed={marcas[i] === o.valor}
-                      data-ativo={marcas[i] === o.valor ? o.valor : undefined}
-                      onClick={() =>
-                        setMarcas((m) => {
-                          const n = [...m];
-                          n[i] = o.valor;
-                          return n;
-                        })
-                      }
-                    >
-                      {o.curto}
-                    </button>
-                  ))}
-                </div>
+          {naChamada > 0 && <div className="lista-revisao">{alunos.slice(0, naChamada).map((a, i) => linhaRevisao(a, i))}</div>}
+
+          {naChamada < total && (
+            <>
+              <h2 className="revisao-subtitulo">Transferência externa</h2>
+              <p className="secao-sub">Saíram da turma; não entram na chamada aluno por aluno.</p>
+              <div className="lista-revisao">
+                {alunos.slice(naChamada).map((a, j) => linhaRevisao(a, naChamada + j))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
 
         <div className="barra-fixa">

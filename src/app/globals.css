@@ -1052,6 +1052,15 @@ select {
 .historico {
   margin-top: 34px;
 }
+/* transferidos: bloco separado no fim da revisão da chamada */
+.revisao-subtitulo {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+  margin: 6px 0 2px;
+}
 .historico h2 {
   font-size: 13px;
   font-weight: 600;

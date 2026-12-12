@@ -121,6 +121,7 @@ export default function AlunosCliente() {
                   <button type="button" className="al-item" onClick={() => router.push(linkFicha(idTurma, nomeTurma, a))}>
                     <span className="al-nome">
                       {a.nome}
+                      {a.transferido && <span className="sinal sinal-neutro">transferência externa</span>}
                       {a.sinais.length > 0 && (
                         <span className="al-ponto" data-grave={a.sinais.some((s) => s.grave) || undefined} aria-label="em atenção" />
                       )}

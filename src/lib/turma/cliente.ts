@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import type { AlunoDia, ContextoRegistro } from "@/lib/geduc/tipos";
 import { SemSessao, pedir } from "@/lib/prova/http";
 import { normalizarNome } from "@/lib/prova/relatorio";
-import { chaveDoAluno, type ResumoAluno } from "./resumo";
+import { chaveDoAluno, ehTransferido, limparNome, type ResumoAluno } from "./resumo";
 
 export interface ResumoTurma {
   alunos: ResumoAluno[];
@@ -25,7 +25,8 @@ export function alunoVazio(idAluno: string, nome: string): ResumoAluno {
   return {
     chave: chaveDoAluno(idAluno, nome),
     idAluno,
-    nome,
+    nome: limparNome(nome),
+    transferido: ehTransferido(nome),
     aulas: 0,
     faltas: 0,
     justificadas: 0,
@@ -62,11 +63,18 @@ export async function buscarListaGeduc(idTurma: string): Promise<{ idAluno: stri
 export function juntarComGeduc(alunos: ResumoAluno[], geduc: { idAluno: string; nome: string }[]): ResumoAluno[] {
   const chaves = new Set(alunos.map((a) => a.chave));
   const nomes = new Set(alunos.map((a) => normalizarNome(a.nome)));
+  // o Geduc pode saber de uma transferência que ainda não chegou ao SIEG
+  const saiu = new Set(geduc.filter((g) => ehTransferido(g.nome)).map((g) => chaveDoAluno(g.idAluno, g.nome)));
+  const atualizados = saiu.size
+    ? alunos.map((a) => (saiu.has(a.chave) && !a.transferido ? { ...a, transferido: true, sinais: [] } : a))
+    : alunos;
   const novos = geduc
-    .filter((g) => !chaves.has(chaveDoAluno(g.idAluno, g.nome)) && !nomes.has(normalizarNome(g.nome)))
+    .filter((g) => !chaves.has(chaveDoAluno(g.idAluno, g.nome)) && !nomes.has(normalizarNome(limparNome(g.nome))))
     .map((g) => alunoVazio(g.idAluno, g.nome));
-  if (novos.length === 0) return alunos;
-  return [...alunos, ...novos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+  // transferidos no fim da lista
+  return [...atualizados, ...novos].sort(
+    (a, b) => Number(a.transferido) - Number(b.transferido) || a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }),
+  );
 }
 
 /** Endereço da ficha de um aluno. */

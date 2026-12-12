@@ -86,6 +86,8 @@ export interface ResumoAluno {
   chave: string;
   idAluno: string;
   nome: string;
+  /** saiu da escola (o Geduc marca "(TRANSFERÊNCIA EXTERNA)" no nome): sem sinais de atenção */
+  transferido: boolean;
   /** aulas com presença marcada nas chamadas do SIEG */
   aulas: number;
   faltas: number;
@@ -124,6 +126,22 @@ export const DIAS_OCORRENCIAS = 30;
 export const MEDIA_GRAVE = 5;
 
 // ------------------------------------------------------------------
+// Transferência externa
+// ------------------------------------------------------------------
+
+/** O Geduc continua listando quem saiu, com "(TRANSFERÊNCIA EXTERNA)" no nome. */
+export const TRANSFERENCIA = /\(\s*transfer[^)]*\)/i;
+
+export function ehTransferido(nome: string): boolean {
+  return TRANSFERENCIA.test(nome ?? "");
+}
+
+/** Nome sem a marca de transferência. */
+export function limparNome(nome: string): string {
+  return String(nome ?? "").replace(TRANSFERENCIA, "").replace(/\s{2,}/g, " ").trim();
+}
+
+// ------------------------------------------------------------------
 
 function diasEntre(deIso: string, ateIso: string): number {
   const a = Date.parse(`${deIso.slice(0, 10)}T00:00:00Z`);
@@ -139,6 +157,7 @@ interface Acumulado {
   chave: string;
   idAluno: string;
   nome: string;
+  transferido: boolean;
   aulas: { data: string; seq: number; disciplina: string; registro: string }[];
   anotacoes: Anotacao[];
 }
@@ -153,7 +172,9 @@ export function montarResumoTurma(e: {
   const alunos = new Map<string, Acumulado>();
   const porNome = new Map<string, string>(); // nome normalizado → chave de quem tem id
 
-  function aluno(idAluno: string, nome: string): Acumulado {
+  function aluno(idAluno: string, nomeBruto: string): Acumulado {
+    const transferido = ehTransferido(nomeBruto);
+    const nome = limparNome(nomeBruto);
     const nomeN = normalizarNome(nome);
     const chave = idAluno ? `id:${idAluno}` : porNome.get(nomeN) ?? `nome:${nomeN}`;
     let a = alunos.get(chave);
@@ -166,9 +187,10 @@ export function montarResumoTurma(e: {
       alunos.set(chave, a);
     }
     if (!a) {
-      a = { chave, idAluno, nome: nome.trim(), aulas: [], anotacoes: [] };
+      a = { chave, idAluno, nome, transferido, aulas: [], anotacoes: [] };
       alunos.set(chave, a);
     }
+    if (transferido) a.transferido = true;
     if (idAluno && nomeN && !porNome.has(nomeN)) porNome.set(nomeN, chave);
     return a;
   }
@@ -183,9 +205,11 @@ export function montarResumoTurma(e: {
   const chamadas = [...e.chamadas].sort((a, b) => a.dataAula.localeCompare(b.dataAula));
   for (const c of chamadas) {
     for (const x of c.alunos ?? []) {
+      if (!x.idAluno && !normalizarNome(limparNome(x.nome))) continue;
+      // registra a marca de transferência mesmo sem presença marcada
+      const acc = aluno(x.idAluno, x.nome);
       if (x.registro !== "P" && x.registro !== "F" && x.registro !== "FJ") continue;
-      if (!x.idAluno && !normalizarNome(x.nome)) continue;
-      aluno(x.idAluno, x.nome).aulas.push({
+      acc.aulas.push({
         data: (x.diaReg || c.dataAula).slice(0, 10),
         seq: seq++,
         disciplina: c.nomeDisciplina,
@@ -250,29 +274,33 @@ export function montarResumoTurma(e: {
 
     // ---- sinais ----
     const sinais: Sinal[] = [];
-    if (faltasSeguidas >= LIMITE_FALTAS_SEGUIDAS) {
-      sinais.push({ tipo: "faltas-seguidas", texto: `Faltou as últimas ${faltasSeguidas} aulas`, grave: true });
-    }
-    if (frequenciaPct !== null && aulas.length >= MIN_AULAS_FREQUENCIA && frequenciaPct < FREQUENCIA_MINIMA) {
-      sinais.push({ tipo: "frequencia", texto: `Frequência de ${frequenciaPct}% (mínimo ${FREQUENCIA_MINIMA}%)`, grave: true });
-    }
-    for (const m of medias) {
-      if (m.media !== null && m.media < MEDIA_ESCOLA) {
-        const disc = medias.length > 1 && m.disciplina ? ` em ${m.disciplina}` : "";
-        sinais.push({ tipo: "media", texto: `Média ${fmt(m.media)}${disc} (abaixo de ${MEDIA_ESCOLA})`, grave: m.media < MEDIA_GRAVE });
+    // transferido: saiu da escola, não há o que acompanhar
+    if (!a.transferido) {
+      if (faltasSeguidas >= LIMITE_FALTAS_SEGUIDAS) {
+        sinais.push({ tipo: "faltas-seguidas", texto: `Faltou as últimas ${faltasSeguidas} aulas`, grave: true });
       }
-    }
-    if (semCartaoVencido >= LIMITE_SEM_CARTAO) {
-      sinais.push({ tipo: "sem-cartao", texto: `Sem nota em ${semCartaoVencido} provas`, grave: false });
-    }
-    if (ocorrenciasRecentes >= LIMITE_OCORRENCIAS) {
-      sinais.push({ tipo: "ocorrencias", texto: `${ocorrenciasRecentes} ocorrências em ${DIAS_OCORRENCIAS} dias`, grave: false });
+      if (frequenciaPct !== null && aulas.length >= MIN_AULAS_FREQUENCIA && frequenciaPct < FREQUENCIA_MINIMA) {
+        sinais.push({ tipo: "frequencia", texto: `Frequência de ${frequenciaPct}% (mínimo ${FREQUENCIA_MINIMA}%)`, grave: true });
+      }
+      for (const m of medias) {
+        if (m.media !== null && m.media < MEDIA_ESCOLA) {
+          const disc = medias.length > 1 && m.disciplina ? ` em ${m.disciplina}` : "";
+          sinais.push({ tipo: "media", texto: `Média ${fmt(m.media)}${disc} (abaixo de ${MEDIA_ESCOLA})`, grave: m.media < MEDIA_GRAVE });
+        }
+      }
+      if (semCartaoVencido >= LIMITE_SEM_CARTAO) {
+        sinais.push({ tipo: "sem-cartao", texto: `Sem nota em ${semCartaoVencido} provas`, grave: false });
+      }
+      if (ocorrenciasRecentes >= LIMITE_OCORRENCIAS) {
+        sinais.push({ tipo: "ocorrencias", texto: `${ocorrenciasRecentes} ocorrências em ${DIAS_OCORRENCIAS} dias`, grave: false });
+      }
     }
 
     saida.push({
       chave: a.chave,
       idAluno: a.idAluno,
       nome: a.nome,
+      transferido: a.transferido,
       aulas: aulas.length,
       faltas,
       justificadas,
@@ -293,7 +321,7 @@ export function montarResumoTurma(e: {
 export function ordenarPorAtencao(alunos: ResumoAluno[]): ResumoAluno[] {
   const graves = (a: ResumoAluno) => a.sinais.filter((s) => s.grave).length;
   return alunos
-    .filter((a) => a.sinais.length > 0)
+    .filter((a) => !a.transferido && a.sinais.length > 0)
     .sort(
       (a, b) =>
         graves(b) - graves(a) || b.sinais.length - a.sinais.length || a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }),
@@ -302,5 +330,5 @@ export function ordenarPorAtencao(alunos: ResumoAluno[]): ResumoAluno[] {
 
 /** Chave de um aluno que veio só do Geduc (mesma regra do resumo). */
 export function chaveDoAluno(idAluno: string, nome: string): string {
-  return idAluno ? `id:${idAluno}` : `nome:${normalizarNome(nome)}`;
+  return idAluno ? `id:${idAluno}` : `nome:${normalizarNome(limparNome(nome))}`;
 }
