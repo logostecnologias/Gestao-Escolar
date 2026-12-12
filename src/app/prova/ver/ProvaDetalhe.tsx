@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { codigoDaProva } from "@/lib/prova/layout";
-import type { ResultadoLeitura } from "@/lib/prova/omr";
+import type { ImagemCinza, ResultadoLeitura } from "@/lib/prova/omr";
 import { corrigir, formatarNota, MULTIPLA, type Prova, type RespostaAluno } from "@/lib/prova/tipos";
 import { SemSessao, isoParaBR, pedir } from "@/lib/prova/http";
 import { Topo } from "@/components/Topo";
@@ -13,10 +13,12 @@ import { GradeQuestoes } from "@/components/prova/GradeQuestoes";
 import { Scanner, type AvisoScanner } from "@/components/prova/Scanner";
 import { decidir } from "@/lib/prova/automatico";
 import { ProvaPdf } from "@/components/prova/ProvaPdf";
+import { EscolherAlunos, useEscolhaDeAlunos } from "@/components/prova/EscolherAlunos";
 import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
 import { AnaliseQuestoes, DistribuicaoNotas } from "@/components/prova/AnaliseQuestoes";
 import { MEDIA_ESCOLA, abaixoDaMedia, gerarCsv, mediaDaProva, nomeArquivo, planilhaDaProva, resumirNotas } from "@/lib/prova/relatorio";
 import { baixarTexto } from "@/lib/prova/baixar";
+import { enviarFoto } from "@/lib/prova/fotoCliente";
 
 type Aba = "gabarito" | "cartoes" | "corrigir" | "notas" | "analise";
 const ABAS: { chave: Aba; rotulo: string }[] = [
@@ -33,6 +35,8 @@ interface Leitura {
   nome: string; // usado quando a prova não tem lista
   respostas: string[];
   avisos: string[];
+  /** foto do gabarito (recortada do mesmo quadro da leitura) */
+  recorte: ImagemCinza | null;
 }
 
 export default function ProvaDetalhe() {
@@ -60,6 +64,7 @@ export default function ProvaDetalhe() {
   // cartões
   const [brancos, setBrancos] = useState("5");
   const [paraImprimir, setParaImprimir] = useState<{ numero: number; nome?: string }[] | null>(null);
+  const escolha = useEscolhaDeAlunos(id, prova?.alunos ?? []);
 
   // correção
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -68,8 +73,18 @@ export default function ProvaDetalhe() {
   const [automatico, setAutomatico] = useState(true);
   const [salvandoAuto, setSalvandoAuto] = useState(false);
   const [selo, setSelo] = useState<AvisoScanner | null>(null);
-  const [ultimoSalvo, setUltimoSalvo] = useState<{ numero: number; nome: string; nota: number; respostas: string[] } | null>(null);
+  const [ultimoSalvo, setUltimoSalvo] = useState<{
+    numero: number;
+    nome: string;
+    nota: number;
+    respostas: string[];
+    recorte: ImagemCinza | null;
+  } | null>(null);
   const [rearmar, setRearmar] = useState(0);
+  // envio de foto em andamento, por aluno: o próximo salvamento/desfazer do
+  // mesmo aluno espera, para uma foto velha nunca chegar depois da nova
+  const fotosPendentes = useRef(new Map<number, Promise<void>>());
+  const esperarFoto = (numero: number) => fotosPendentes.current.get(numero) ?? Promise.resolve();
 
   // notas
   const [aberto, setAberto] = useState<number | null>(null);
@@ -197,7 +212,7 @@ export default function ProvaDetalhe() {
   }
 
   // ---------------- correção ----------------
-  function cartaoLido(r: ResultadoLeitura, confirmada = false) {
+  function cartaoLido(r: ResultadoLeitura, confirmada = false, recorte: ImagemCinza | null = null) {
     if (!prova) return;
     const codigo = codigoDaProva(prova.id);
 
@@ -217,12 +232,12 @@ export default function ProvaDetalhe() {
         return;
       }
       if (d.acao === "salvar") {
-        salvarAutomatico(r.numero, r.respostas);
+        salvarAutomatico(r.numero, r.respostas, recorte);
         return;
       }
       // gabarito de outra prova: não sugere aluno nenhum (o professor escolhe, se for o caso)
       const sugerido = numeroOk && r.codProva === codigo ? r.numero : 0;
-      setLeitura({ numero: sugerido, nome: "", respostas: r.respostas, avisos: d.motivos });
+      setLeitura({ numero: sugerido, nome: "", respostas: r.respostas, avisos: d.motivos, recorte });
       return;
     }
 
@@ -237,22 +252,45 @@ export default function ProvaDetalhe() {
     }
     if (numero && !prova.alunos.some((a) => a.numero === numero)) numero = 0;
     if (numero && porNumero.has(numero)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
-    setLeitura({ numero, nome: "", respostas: r.respostas, avisos });
+    setLeitura({ numero, nome: "", respostas: r.respostas, avisos, recorte });
+  }
+
+  /**
+   * Guarda a foto do gabarito depois que as respostas já foram salvas.
+   * Não trava a correção: se falhar, só avisa (a nota já está salva).
+   */
+  function guardarFoto(numero: number, nome: string, recorte: ImagemCinza | null) {
+    if (!prova) return;
+    if (!recorte) {
+      setErro(`A nota de ${primeiroNome(nome)} foi salva, mas sem a foto do gabarito.`);
+      return;
+    }
+    const envio = enviarFoto(prova.id, numero, recorte)
+      .catch((e) => {
+        if (e instanceof SemSessao) return; // a próxima ação já leva ao login
+        setErro(`A nota de ${primeiroNome(nome)} foi salva, mas a foto do gabarito não foi guardada (${e instanceof Error ? e.message : "erro"}).`);
+      })
+      .finally(() => {
+        if (fotosPendentes.current.get(numero) === envio) fotosPendentes.current.delete(numero);
+      });
+    fotosPendentes.current.set(numero, envio);
   }
 
   /** Salva sem perguntar (só chega aqui leitura confirmada e sem nenhuma dúvida). */
-  async function salvarAutomatico(numero: number, lidas: string[]) {
+  async function salvarAutomatico(numero: number, lidas: string[], recorte: ImagemCinza | null) {
     if (!prova) return;
     const nome = prova.alunos.find((a) => a.numero === numero)?.nome ?? "";
     setSalvandoAuto(true);
     setErro("");
     try {
-      await pedir(`/api/provas/${prova.id}/respostas`, "PUT", { numero, nome, respostas: lidas });
+      await esperarFoto(numero);
+      await pedir(`/api/provas/${prova.id}/respostas?leitura=nova`, "PUT", { numero, nome, respostas: lidas });
       const nova: RespostaAluno = { numero, nome, respostas: lidas, lidoEm: new Date().toISOString() };
       setRespostas((rs) => [...rs.filter((x) => x.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
       const c = corrigir(gab, lidas, valorNum);
       setSelo({ tipo: "ok", texto: `✓ ${primeiroNome(nome)} — ${formatarNota(c.nota)}` });
-      setUltimoSalvo({ numero, nome, nota: c.nota, respostas: lidas });
+      setUltimoSalvo({ numero, nome, nota: c.nota, respostas: lidas, recorte });
+      guardarFoto(numero, nome, recorte);
     } catch (e) {
       if (e instanceof SemSessao) {
         router.replace("/");
@@ -260,7 +298,7 @@ export default function ProvaDetalhe() {
       }
       // não salvou: abre o painel com a leitura, para não perder nada
       setErro(e instanceof Error ? e.message : "Não consegui salvar.");
-      setLeitura({ numero, nome: "", respostas: lidas, avisos: ["Não consegui salvar sozinho. Confira e toque em Salvar."] });
+      setLeitura({ numero, nome: "", respostas: lidas, avisos: ["Não consegui salvar sozinho. Confira e toque em Salvar."], recorte });
     } finally {
       setSalvandoAuto(false);
     }
@@ -272,12 +310,14 @@ export default function ProvaDetalhe() {
     const u = ultimoSalvo;
     setUltimoSalvo(null);
     try {
+      await esperarFoto(u.numero);
       await pedir(`/api/provas/${prova.id}/respostas?numero=${u.numero}`, "DELETE");
       setRespostas((rs) => rs.filter((x) => x.numero !== u.numero));
       setLeitura({
         numero: u.numero,
         nome: "",
         respostas: u.respostas,
+        recorte: u.recorte,
         avisos: ["Correção desfeita. Ajuste as respostas e salve, ou toque em Ler de novo."],
       });
     } catch (e) {
@@ -306,7 +346,10 @@ export default function ProvaDetalhe() {
     setSalvandoLeitura(true);
     setErro("");
     try {
-      await pedir(`/api/provas/${prova.id}/respostas`, "PUT", { numero, nome, respostas: leitura.respostas });
+      // ?leitura=nova: a foto antiga sai (a desta leitura vai logo em seguida)
+      await esperarFoto(numero);
+      await pedir(`/api/provas/${prova.id}/respostas?leitura=nova`, "PUT", { numero, nome, respostas: leitura.respostas });
+      guardarFoto(numero, nome, leitura.recorte);
       const nova: RespostaAluno = { numero, nome, respostas: leitura.respostas, lidoEm: new Date().toISOString() };
       setRespostas((rs) => [...rs.filter((r) => r.numero !== numero), nova].sort((a, b) => a.numero - b.numero));
       const c = corrigir(gab, leitura.respostas, valorNum);
@@ -338,6 +381,7 @@ export default function ProvaDetalhe() {
   async function apagarLeitura(numero: number) {
     if (!prova || !confirm("Descartar a correção deste aluno?")) return;
     try {
+      await esperarFoto(numero);
       await pedir(`/api/provas/${prova.id}/respostas?numero=${numero}`, "DELETE");
       setRespostas((rs) => rs.filter((x) => x.numero !== numero));
       setAberto(null);
@@ -542,10 +586,12 @@ export default function ProvaDetalhe() {
         {aba === "cartoes" && (
           <div className="conteudo">
             <h1 className="secao-titulo">Imprimir</h1>
-            <p className="secao-sub">Escolha onde vai o gabarito.</p>
+            <p className="secao-sub">Escolha quem faz a prova e onde vai o gabarito.</p>
+
+            {totalAlunos > 0 && <EscolherAlunos alunos={prova.alunos} escolha={escolha} />}
 
             <section className="secao-impressao">
-              <ProvaPdf prova={prova} />
+              <ProvaPdf prova={prova} escolhidos={escolha.escolhidos} />
             </section>
 
             <section className="secao-impressao">
@@ -555,10 +601,16 @@ export default function ProvaDetalhe() {
                 {totalAlunos > 0 && (
                   <div className="cartao opcao-impressao">
                     <h2>Um por aluno</h2>
-                    <p>Cada cartão sai com nome e número.</p>
-                    <button className="btn" onClick={() => setParaImprimir(prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome })))}>
+                    <p>Cada cartão sai com nome e número — só dos alunos marcados.</p>
+                    <button
+                      className="btn"
+                      disabled={escolha.escolhidos.length === 0}
+                      onClick={() => setParaImprimir(escolha.escolhidos.map((a) => ({ numero: a.numero, nome: a.nome })))}
+                    >
                       <Icone nome="imprimir" tamanho={20} />
-                      Imprimir {totalAlunos} cartões
+                      {escolha.escolhidos.length === 0
+                        ? "Nenhum aluno marcado"
+                        : `Imprimir ${escolha.escolhidos.length} ${escolha.escolhidos.length === 1 ? "cartão" : "cartões"}`}
                     </button>
                   </div>
                 )}
@@ -584,7 +636,11 @@ export default function ProvaDetalhe() {
               </div>
 
               <div className="previa-folha" aria-label="Prévia do cartão">
-                <FolhaResposta prova={prova} numero={prova.alunos[0]?.numero ?? 0} nome={prova.alunos[0]?.nome} />
+                <FolhaResposta
+                  prova={prova}
+                  numero={escolha.escolhidos[0]?.numero ?? 0}
+                  nome={escolha.escolhidos[0]?.nome}
+                />
               </div>
             </div>
             </section>
@@ -775,6 +831,7 @@ export default function ProvaDetalhe() {
                         </button>
                         {abertoAqui && r && (
                           <div className="linha-nota-corpo">
+                            <FotoGabarito key={r.lidoEm} idProva={prova.id} numero={a.numero} nome={a.nome} />
                             <GradeQuestoes
                               valores={edicao ?? r.respostas}
                               numAlternativas={prova.numAlternativas}
@@ -855,6 +912,40 @@ export default function ProvaDetalhe() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Foto do gabarito guardada na correção (para o professor mostrar ao aluno).
+ * O link é temporário: pede um novo a cada vez que o aluno é aberto.
+ */
+function FotoGabarito({ idProva, numero, nome }: { idProva: string; numero: number; nome: string }) {
+  const [estado, setEstado] = useState<"carregando" | "sem" | "erro" | string>("carregando");
+  const [ampliada, setAmpliada] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ url: string | null }>(`/api/provas/${idProva}/foto?numero=${numero}`)
+      .then((d) => vivo && setEstado(d.url ?? "sem"))
+      .catch(() => vivo && setEstado("erro"));
+    return () => {
+      vivo = false;
+    };
+  }, [idProva, numero]);
+
+  if (estado === "carregando") return <p className="foto-gabarito-nota">Carregando a foto do gabarito…</p>;
+  if (estado === "sem")
+    return <p className="foto-gabarito-nota">Sem foto do gabarito (corrigido antes de as fotos serem guardadas).</p>;
+  if (estado === "erro") return <p className="foto-gabarito-nota">Não consegui carregar a foto do gabarito.</p>;
+  return (
+    <figure className="foto-gabarito" data-ampliada={ampliada || undefined}>
+      <button type="button" onClick={() => setAmpliada((v) => !v)} aria-label={ampliada ? "Diminuir a foto" : "Ampliar a foto"}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={estado} alt={`Gabarito de ${nome}`} />
+      </button>
+      <figcaption>
+        Gabarito lido pela câmera · {ampliada ? "toque para diminuir" : "toque para ampliar"}
+      </figcaption>
+    </figure>
   );
 }
 

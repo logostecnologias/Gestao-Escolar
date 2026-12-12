@@ -61,7 +61,12 @@ data, e só dias com aula geram chamada.
 2. **Gabarito**: toque na letra certa de cada questão, ou pinte um cartão em
    branco com as respostas e leia pela câmera. Questão pode ser anulada (todos
    ganham o ponto).
-3. **Imprimir** — dois jeitos, a câmera corrige os dois:
+3. **Imprimir** — dois jeitos, a câmera corrige os dois. No topo da aba,
+   **"Quem vai fazer a prova"**: caixas de marcar por aluno (todos marcados
+   de início, "Marcar/Desmarcar todos"). Só os marcados recebem cópia com nome
+   no PDF e cartão "Um por aluno" — quem não faz a prova fica de fora. A
+   escolha fica guardada no aparelho, por prova
+   ([EscolherAlunos.tsx](src/components/prova/EscolherAlunos.tsx)).
    - **Na própria prova (o normal):** o professor envia o PDF da prova dele e
      baixa um PDF com uma cópia por aluno. Cada cópia ganha o nome/nº no topo
      da 1ª página e o **bloco de gabarito na última página** — o número de
@@ -90,6 +95,15 @@ data, e só dias com aula geram chamada.
    outra prova, nenhum aluno vem sugerido). Depois de cada leitura a câmera
    trava até a folha sair do quadro ou ser trocada (mexer > 8%), para nunca
    contar a mesma folha duas vezes. Desligado, todo gabarito abre o painel.
+   **Foto do gabarito:** a cada correção pela câmera, o gabarito (cartão ou
+   bloco, com o nome impresso) é recortado do mesmo quadro que deu a leitura,
+   endireitado, em tons de cinza, e vira um JPEG de ~25–80 KB
+   ([recorte.ts](src/lib/prova/recorte.ts), [fotoCliente.ts](src/lib/prova/fotoCliente.ts)).
+   Serve para o professor mostrar ao aluno se ele questionar a nota: aparece
+   na aba Notas ao abrir o aluno (toque amplia). A foto sobe depois da nota —
+   se falhar, a nota fica salva e aparece um aviso. Nova leitura troca a foto;
+   descartar a correção ou apagar a prova apaga a foto. Edição manual em
+   Notas mantém a foto. Provas corrigidas antes disso aparecem "Sem foto".
 5. **Notas**: média, maior/menor, acerto por questão e "Copiar notas" (cola
    direto numa planilha).
 6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o bimestre e em
@@ -155,6 +169,12 @@ Tabelas: `provas` e `prova_respostas` em [supabase/schema.sql](supabase/schema.s
 - A sessão do Geduc vive **cifrada (AES-256-GCM)** num cookie httpOnly no
   navegador do professor — combina com o Vercel serverless.
 - O Supabase guarda **apenas o CPF** de quem entrou (cadastro automático).
+- **Fotos dos gabaritos** (dado de menores): bucket **privado** `gabaritos`
+  no Supabase Storage, caminho `<idProva>/<nº>.jpg`. Só o servidor grava e
+  lê, sempre depois de conferir que a prova é do professor logado; para ver,
+  o servidor gera um link assinado que vale 10 min
+  ([fotos.ts](src/lib/prova/fotos.ts)). Só aceita JPEG de até 1 MB e só
+  para aluno que já tem correção salva.
 
 ## Variáveis de ambiente
 
@@ -187,6 +207,7 @@ npm run dev        # http://localhost:3000  (usa Turbopack)
 
 Rode o SQL de `supabase/schema.sql` no SQL Editor do projeto (cria a tabela
 `professores`, com RLS ligado e sem política pública — acesso só pelo servidor).
+O bucket privado `gabaritos` (fotos) é criado sozinho na primeira foto.
 
 ## Deploy no Vercel
 

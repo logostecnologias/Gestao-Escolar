@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apagarFotos } from "@/lib/prova/fotos";
 import { exigirSessao, respostaErro } from "@/lib/api";
 import { apagarProva, atualizarProva, buscarProva, listarRespostas } from "@/lib/prova/banco";
 
@@ -36,6 +37,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
     const s = await exigirSessao();
     const { id } = await params;
     await apagarProva(s.cpf, id);
+    await apagarFotos(id);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return respostaErro(e);

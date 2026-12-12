@@ -1790,3 +1790,119 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- foto do gabarito (aba Notas) ---------- */
+.foto-gabarito {
+  margin: 0 0 14px;
+}
+.foto-gabarito button {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: #fff;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.foto-gabarito[data-ampliada] button {
+  max-width: 100%;
+  cursor: zoom-out;
+}
+.foto-gabarito img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.foto-gabarito figcaption,
+.foto-gabarito-nota {
+  margin: 6px 0 14px;
+  font-size: 0.82rem;
+  color: var(--tinta-suave);
+}
+
+/* ---------- quem vai fazer a prova (aba Imprimir) ---------- */
+.escolher-alunos {
+  margin: 0 0 18px;
+}
+.escolher-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.escolher-topo h2 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+}
+.escolher-topo p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.92rem;
+}
+.escolher-topo p b {
+  color: var(--tinta);
+}
+.escolher-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 14px 0 6px;
+}
+.escolher-atalhos .link-acao {
+  min-height: 40px;
+}
+.escolher-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  border-top: 1px solid var(--linha);
+}
+@media (min-width: 640px) {
+  .escolher-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+}
+@media (min-width: 1000px) {
+  .escolher-lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.escolher-lista li {
+  border-bottom: 1px solid var(--linha);
+}
+.escolher-lista label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px; /* alvo de toque confortável no celular */
+  padding: 4px 2px;
+  cursor: pointer;
+}
+.escolher-lista input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--lousa);
+}
+.escolher-num {
+  flex: none;
+  min-width: 1.6em;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+}
+.escolher-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.escolher-lista input:not(:checked) ~ .escolher-nome {
+  color: var(--tinta-suave);
+  text-decoration: line-through;
+}

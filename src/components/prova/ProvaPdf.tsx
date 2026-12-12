@@ -59,9 +59,11 @@ function lugarAuto(a: Pick<Arquivo, "info" | "mapa">, encolher: boolean, tamanho
   });
 }
 
-export function ProvaPdf({ prova }: { prova: Prova }) {
-  const alunos = prova.alunos.filter((a) => a.numero >= 1 && a.numero <= MAX_ALUNOS);
-  const temLista = alunos.length > 0;
+/** `escolhidos`: os alunos marcados para receber cópia com nome (padrão: todos). */
+export function ProvaPdf({ prova, escolhidos }: { prova: Prova; escolhidos?: { numero: number; nome: string }[] }) {
+  const alunos = (escolhidos ?? prova.alunos).filter((a) => a.numero >= 1 && a.numero <= MAX_ALUNOS);
+  const temLista = prova.alunos.length > 0;
+  const quais = alunos.map((a) => a.numero).join(",");
   const inputRef = useRef<HTMLInputElement>(null);
   const paginaRef = useRef<HTMLDivElement>(null);
   const pegaRef = useRef<{ dx: number; dy: number } | null>(null);
@@ -101,7 +103,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
       if (p) URL.revokeObjectURL(p.url);
       return null;
     });
-  }, [arquivo, encolher, posicao, tamanho, semNome]);
+  }, [arquivo, encolher, posicao, tamanho, semNome, quais]);
 
   async function escolher(f: File) {
     setErro("");
@@ -234,7 +236,7 @@ export function ProvaPdf({ prova }: { prova: Prova }) {
         ...Array.from({ length: extras }, () => ({ numero: 0 })),
       ];
       if (copias.length === 0) {
-        setErro("Escolha quantas cópias imprimir.");
+        setErro(temLista ? "Marque algum aluno ou escolha cópias extras." : "Escolha quantas cópias imprimir.");
         return;
       }
       const bytes = await gerarProvasPdf(arquivo.bytes, prova, copias, { encolher, posicao, tamanho });

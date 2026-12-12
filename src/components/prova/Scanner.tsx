@@ -16,6 +16,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encontrarFolha, lerCartao, moldesDaProva, paraCinza, type Ponto, type ResultadoLeitura } from "@/lib/prova/omr";
 import { leiturasIguais } from "@/lib/prova/automatico";
+import { recortarGabarito } from "@/lib/prova/recorte";
+import type { ImagemCinza } from "@/lib/prova/omr";
 
 const MAX_DETECCAO = 720;
 const MAX_LEITURA = 1600;
@@ -56,7 +58,7 @@ export function Scanner({
   numAlternativas: number;
   pausado: boolean;
   /** `confirmada`: duas leituras seguidas deram exatamente o mesmo resultado */
-  onLido: (r: ResultadoLeitura, confirmada: boolean) => void;
+  onLido: (r: ResultadoLeitura, confirmada: boolean, recorte: ImagemCinza | null) => void;
   /** selo por cima do vídeo (ex.: "✓ Ana — 8,5") */
   aviso?: AvisoScanner | null;
   /** mudar este número destrava a câmera para ler de novo a folha que está no quadro */
@@ -159,7 +161,7 @@ export function Scanner({
     let timer: ReturnType<typeof setTimeout>;
     const moldes = moldesDaProva(numQuestoes, numAlternativas);
 
-    const entregar = (r: ResultadoLeitura, confirmada: boolean, cantos: Ponto[]) => {
+    const entregar = (r: ResultadoLeitura, confirmada: boolean, cantos: Ponto[], img: ImagemCinza) => {
       travadoRef.current = cantos;
       candidatoRef.current = null;
       tentativasRef.current = 0;
@@ -170,7 +172,14 @@ export function Scanner({
       } catch {
         /* iPhone não vibra pelo navegador */
       }
-      onLidoRef.current(r, confirmada);
+      // a foto do gabarito sai do MESMO quadro que deu esta leitura
+      let recorte: ImagemCinza | null = null;
+      try {
+        recorte = recortarGabarito(img, r, numQuestoes, numAlternativas);
+      } catch {
+        recorte = null;
+      }
+      onLidoRef.current(r, confirmada, recorte);
     };
 
     const passo = () => {
@@ -219,9 +228,9 @@ export function Scanner({
                 const cand = candidatoRef.current;
                 tentativasRef.current++;
                 if (cand && leiturasIguais(cand, r)) {
-                  entregar(r, true, folha.cantos);
+                  entregar(r, true, folha.cantos, cheio.img);
                 } else if (tentativasRef.current >= MAX_TENTATIVAS) {
-                  entregar(r, false, folha.cantos);
+                  entregar(r, false, folha.cantos, cheio.img);
                 } else {
                   candidatoRef.current = r;
                 }
@@ -250,7 +259,15 @@ export function Scanner({
       bmp.close?.();
       const r = lerCartao(img, numQuestoes, numAlternativas);
       // foto avulsa: uma leitura só — nunca conta como confirmada
-      if (r) onLidoRef.current(r, false);
+      if (r) {
+        let recorte: ImagemCinza | null = null;
+        try {
+          recorte = recortarGabarito(img, r, numQuestoes, numAlternativas);
+        } catch {
+          recorte = null;
+        }
+        onLidoRef.current(r, false, recorte);
+      }
       else setDica("Não achei o gabarito nessa foto. Fotografe de cima, com os 4 quadrados pretos aparecendo.");
     } catch {
       setDica("Não consegui abrir essa imagem.");
