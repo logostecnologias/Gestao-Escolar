@@ -1906,3 +1906,80 @@
   color: var(--tinta-suave);
   text-decoration: line-through;
 }
+
+/* ---------- conferir na foto (painel da leitura) ---------- */
+.conferir-foto {
+  margin: 4px 0 16px;
+}
+.conferir-foto h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.conferir-foto ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 760px) {
+  .conferir-foto ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.conferir-foto li {
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: #fff;
+  padding: 10px 12px 12px;
+}
+.conferir-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.92rem;
+}
+.conferir-topo span {
+  color: var(--tinta-suave);
+}
+.conferir-topo strong {
+  color: var(--tinta);
+}
+.conferir-recorte {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border-radius: 6px;
+  background: #fff;
+  outline: 1px solid var(--linha);
+}
+.conferir-letras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.conferir-letras button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--linha);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  color: var(--tinta);
+  cursor: pointer;
+}
+.conferir-letras button[data-ativo] {
+  background: var(--lousa);
+  border-color: var(--lousa);
+  color: #fff;
+}
+.conferir-letras .conferir-branco {
+  font-weight: 600;
+  font-size: 0.88rem;
+}

@@ -38,6 +38,11 @@ export interface ResultadoLeitura {
   respostas: Marcacao[];
   /** Quanto o "preenchimento" de cada questão se destacou (0..1). */
   confianca: number[];
+  /**
+   * Questões com marca fraca (lápis claro, X, risco, ponto, pintura falhada):
+   * a letra vem lida, mas o professor precisa conferir na foto.
+   */
+  fracas?: boolean[];
   numero: number;
   codProva: number;
   paridadeOk: boolean;
@@ -452,8 +457,33 @@ function escalaArea(H: Homografia, x: number, y: number): number {
 // 4. Ler as bolinhas
 // ------------------------------------------------------------------
 
-/** Escuridão mínima para uma bolinha contar como preenchida. */
-const LIMIAR = 0.33;
+/*
+ * COMO UMA BOLINHA CONTA COMO MARCADA
+ *
+ * Cada bolinha é comparada com as bolinhas VAZIAS da mesma coluna (mesma
+ * letra) nesta mesma folha — assim a letra impressa dentro da bolinha, a luz
+ * e o papel daquela foto já estão descontados. "Excesso" = quanto a bolinha
+ * está mais escura que uma vazia daquela coluna.
+ *
+ * Medido com fotos simuladas (boa, média e ruim):
+ *   vazia ≤ 0,03 · apagada com borracha ≤ 0,08 · um risco ≥ 0,11 ·
+ *   X / lápis claro ≥ 0,20 · ponto ≥ 0,25 · pintada de lápis ≥ 0,32
+ *
+ * Abaixo de MARCA_FRACA é branco. Entre MARCA_FRACA e MARCA_FIRME (ou se outra
+ * bolinha da linha também tem marca) a letra é lida MAS fica "fraca": a câmera
+ * nunca salva sozinha e o professor confere na foto. Marca fraca nunca vira
+ * "em branco" calada — era isso que prejudicava o aluno que marcou leve.
+ */
+export const MARCA_FRACA = 0.095;
+export const MARCA_FIRME = 0.28;
+/** Confiança dada a uma marca fraca (abaixo de CONFIANCA_MIN: sempre pede conferência). */
+const CONFIANCA_FRACA = 0.2;
+
+function mediana(v: number[]): number {
+  const o = [...v].sort((a, b) => a - b);
+  const m = o.length >> 1;
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
+}
 
 export function lerRespostas(
   img: ImagemCinza,
@@ -465,38 +495,60 @@ export function lerRespostas(
     : moldeCartao(numQuestoes, numAlternativas).layout,
 ): ResultadoLeitura {
   const { H } = folha;
-  const meioAlt = layout.passoAlt / 2;
   const respostas: Marcacao[] = [];
   const confianca: number[] = [];
+  const fracas: boolean[] = [];
 
-  for (const linha of layout.bolinhas) {
-    // papel de referência: o vão entre esta linha e as vizinhas
-    const meio = layout.passoLinha / 2;
-    const papeis: number[] = [];
-    for (const b of linha) {
-      papeis.push(pixel(img, aplicar(H, b.x, b.y - meio)), pixel(img, aplicar(H, b.x, b.y + meio)));
-      papeis.push(pixel(img, aplicar(H, b.x + meioAlt, b.y - meio)), pixel(img, aplicar(H, b.x + meioAlt, b.y + meio)));
-    }
-    papeis.sort((p, q) => q - p);
-    const papel = papeis.slice(0, Math.max(3, Math.floor(papeis.length / 2))).reduce((s, v, _, arr) => s + v / arr.length, 0);
+  // 1) escuridão de cada bolinha em relação ao papel LOGO EM VOLTA DELA (anel
+  // no vão entre as bolinhas). Papel medido por bolinha, e não pela linha
+  // inteira: uma sombra de borda nítida (celular, mão) que pega só parte da
+  // linha não pode fazer uma bolinha vazia parecer pintada.
+  const meioVao = Math.min(layout.passoAlt, layout.passoLinha) / 2;
+  const escs = layout.bolinhas.map((linha) =>
+    linha.map((b) => {
+      const papel = mediaAnel(img, H, b.x, b.y, (b.r + meioVao) / 2);
+      return escuridao(mediaDisco(img, H, b.x, b.y, b.r * 0.58), papel);
+    }),
+  );
 
-    const escs = linha.map((b) => escuridao(mediaDisco(img, H, b.x, b.y, b.r * 0.58), papel));
-    const ordenadas = [...escs].sort((p, q) => q - p);
-    // referência de bolinha vazia: a mais clara da linha — mas nunca acima de
-    // 0,15, senão uma linha com TODAS pintadas (ex.: A e B) pareceria vazia
-    const base = Math.min(ordenadas[ordenadas.length - 1], 0.15);
-    const [e1, e2] = ordenadas;
-    const destaque = e1 - base;
+  // 2) como é uma bolinha VAZIA em cada coluna: mediana da coluna sem a mais
+  // escura de cada linha (que pode ser a marcada). Se o aluno marcou quase
+  // tudo numa coluna, usa a referência da folha inteira.
+  const vazias: number[][] = Array.from({ length: numAlternativas }, () => []);
+  for (const linha of escs) {
+    const maior = linha.indexOf(Math.max(...linha));
+    linha.forEach((e, a) => a !== maior && vazias[a].push(e));
+  }
+  const todas = vazias.flat();
+  const baseFolha = todas.length ? mediana(todas) : 0;
+  const base = vazias.map((v) => (v.length >= 3 ? mediana(v) : baseFolha));
 
-    if (e1 < LIMIAR || destaque < 0.18) {
+  // 3) decide cada questão pelo excesso sobre a bolinha vazia
+  for (const linha of escs) {
+    const ex = linha.map((e, a) => e - base[a]);
+    const ordem = ex.map((v, a) => [v, a] as const).sort((p, q) => q[0] - p[0]);
+    const [x1, a1] = ordem[0];
+    const x2 = ordem[1]?.[0] ?? 0;
+
+    if (x1 < MARCA_FRACA) {
+      // em branco (quanto mais longe do limite, mais certeza)
       respostas.push("");
-      confianca.push(1 - Math.min(1, e1 / LIMIAR) * 0.5);
-    } else if (e2 >= LIMIAR && e2 - base >= 0.18 && e2 > e1 * 0.62) {
+      confianca.push(1 - Math.max(0, x1) / MARCA_FRACA * 0.5);
+      fracas.push(false);
+    } else if (x2 >= MARCA_FRACA && x2 >= x1 * 0.6) {
+      // duas marcas parecidas: o professor decide
       respostas.push("#");
       confianca.push(0.3);
+      fracas.push(false);
+    } else if (x1 >= MARCA_FIRME && x2 < MARCA_FRACA) {
+      respostas.push(LETRAS[a1]);
+      confianca.push(Math.min(1, (x1 - Math.max(0, x2)) / 0.4));
+      fracas.push(false);
     } else {
-      respostas.push(LETRAS[escs.indexOf(e1)]);
-      confianca.push(Math.min(1, (e1 - e2) / 0.4));
+      // marca fraca, ou firme com outra marca leve na linha (rasura): lê a letra, pede conferência
+      respostas.push(LETRAS[a1]);
+      confianca.push(CONFIANCA_FRACA);
+      fracas.push(true);
     }
   }
 
@@ -512,7 +564,7 @@ export function lerRespostas(
   });
   const cod = lerCodigo(bits);
 
-  return { cantos: folha.cantos, tipo: folha.molde.tipo, respostas, confianca, numero: cod.numero, codProva: cod.codProva, paridadeOk: cod.paridadeOk };
+  return { cantos: folha.cantos, tipo: folha.molde.tipo, respostas, confianca, fracas, numero: cod.numero, codProva: cod.codProva, paridadeOk: cod.paridadeOk };
 }
 
 /** Os dois formatos que a prova pode ter: cartão A4 e bloco no fim da prova. */

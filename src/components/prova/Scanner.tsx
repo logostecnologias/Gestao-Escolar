@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encontrarFolha, lerCartao, moldesDaProva, paraCinza, type Ponto, type ResultadoLeitura } from "@/lib/prova/omr";
 import { leiturasIguais } from "@/lib/prova/automatico";
-import { recortarGabarito } from "@/lib/prova/recorte";
+import { recortarGabarito, type FotoGabarito } from "@/lib/prova/recorte";
 import type { ImagemCinza } from "@/lib/prova/omr";
 
 const MAX_DETECCAO = 720;
@@ -58,7 +58,7 @@ export function Scanner({
   numAlternativas: number;
   pausado: boolean;
   /** `confirmada`: duas leituras seguidas deram exatamente o mesmo resultado */
-  onLido: (r: ResultadoLeitura, confirmada: boolean, recorte: ImagemCinza | null) => void;
+  onLido: (r: ResultadoLeitura, confirmada: boolean, recorte: FotoGabarito | null) => void;
   /** selo por cima do vídeo (ex.: "✓ Ana — 8,5") */
   aviso?: AvisoScanner | null;
   /** mudar este número destrava a câmera para ler de novo a folha que está no quadro */
@@ -173,7 +173,7 @@ export function Scanner({
         /* iPhone não vibra pelo navegador */
       }
       // a foto do gabarito sai do MESMO quadro que deu esta leitura
-      let recorte: ImagemCinza | null = null;
+      let recorte: FotoGabarito | null = null;
       try {
         recorte = recortarGabarito(img, r, numQuestoes, numAlternativas);
       } catch {
@@ -260,7 +260,7 @@ export function Scanner({
       const r = lerCartao(img, numQuestoes, numAlternativas);
       // foto avulsa: uma leitura só — nunca conta como confirmada
       if (r) {
-        let recorte: ImagemCinza | null = null;
+        let recorte: FotoGabarito | null = null;
         try {
           recorte = recortarGabarito(img, r, numQuestoes, numAlternativas);
         } catch {

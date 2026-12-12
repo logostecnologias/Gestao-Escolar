@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { codigoDaProva } from "@/lib/prova/layout";
-import type { ImagemCinza, ResultadoLeitura } from "@/lib/prova/omr";
+import type { ResultadoLeitura } from "@/lib/prova/omr";
+import type { FotoGabarito } from "@/lib/prova/recorte";
+import { ConferirNaFoto } from "@/components/prova/ConferirNaFoto";
 import { corrigir, formatarNota, MULTIPLA, type Prova, type RespostaAluno } from "@/lib/prova/tipos";
 import { SemSessao, isoParaBR, pedir } from "@/lib/prova/http";
 import { Topo } from "@/components/Topo";
@@ -38,7 +40,9 @@ interface Leitura {
   respostas: string[];
   avisos: string[];
   /** foto do gabarito (recortada do mesmo quadro da leitura) */
-  recorte: ImagemCinza | null;
+  recorte: FotoGabarito | null;
+  /** questões com marca fraca (letra lida, mas o professor confere na foto) */
+  fracas?: boolean[];
 }
 
 export default function ProvaDetalhe() {
@@ -84,7 +88,7 @@ export default function ProvaDetalhe() {
     nome: string;
     nota: number;
     respostas: string[];
-    recorte: ImagemCinza | null;
+    recorte: FotoGabarito | null;
   } | null>(null);
   const [rearmar, setRearmar] = useState(0);
   // envio de foto em andamento, por aluno: o próximo salvamento/desfazer do
@@ -220,7 +224,7 @@ export default function ProvaDetalhe() {
   }
 
   // ---------------- correção ----------------
-  function cartaoLido(r: ResultadoLeitura, confirmada = false, recorte: ImagemCinza | null = null) {
+  function cartaoLido(r: ResultadoLeitura, confirmada = false, recorte: FotoGabarito | null = null) {
     if (!prova) return;
     const codigo = codigoDaProva(prova.id);
 
@@ -245,7 +249,7 @@ export default function ProvaDetalhe() {
       }
       // gabarito de outra prova: não sugere aluno nenhum (o professor escolhe, se for o caso)
       const sugerido = numeroOk && r.codProva === codigo ? r.numero : 0;
-      setLeitura({ numero: sugerido, nome: "", respostas: r.respostas, avisos: d.motivos, recorte });
+      setLeitura({ numero: sugerido, nome: "", respostas: r.respostas, avisos: d.motivos, recorte, fracas: r.fracas });
       return;
     }
 
@@ -260,14 +264,14 @@ export default function ProvaDetalhe() {
     }
     if (numero && !prova.alunos.some((a) => a.numero === numero)) numero = 0;
     if (numero && porNumero.has(numero)) avisos.push("Este aluno já foi corrigido — salvar substitui a leitura anterior.");
-    setLeitura({ numero, nome: "", respostas: r.respostas, avisos, recorte });
+    setLeitura({ numero, nome: "", respostas: r.respostas, avisos, recorte, fracas: r.fracas });
   }
 
   /**
    * Guarda a foto do gabarito depois que as respostas já foram salvas.
    * Não trava a correção: se falhar, só avisa (a nota já está salva).
    */
-  function guardarFoto(numero: number, nome: string, recorte: ImagemCinza | null) {
+  function guardarFoto(numero: number, nome: string, recorte: FotoGabarito | null) {
     if (!prova) return;
     if (!recorte) {
       setErro(`A nota de ${primeiroNome(nome)} foi salva, mas sem a foto do gabarito.`);
@@ -285,7 +289,7 @@ export default function ProvaDetalhe() {
   }
 
   /** Salva sem perguntar (só chega aqui leitura confirmada e sem nenhuma dúvida). */
-  async function salvarAutomatico(numero: number, lidas: string[], recorte: ImagemCinza | null) {
+  async function salvarAutomatico(numero: number, lidas: string[], recorte: FotoGabarito | null) {
     if (!prova) return;
     const nome = prova.alunos.find((a) => a.numero === numero)?.nome ?? "";
     setSalvandoAuto(true);
@@ -976,7 +980,12 @@ function PainelLeitura({
   const c = corrigir(gab, leitura.respostas, valor);
   const semLista = prova.alunos.length === 0;
   const aluno = prova.alunos.find((a) => a.numero === leitura.numero);
-  const duvidas = leitura.respostas.filter((r) => !r || r === MULTIPLA).length;
+  // questões para o professor conferir: em branco, 2+ marcas ou marca fraca
+  // (calculado da leitura original, para a questão não sumir da lista ao ser corrigida)
+  const [conferir] = useState(() =>
+    leitura.respostas.map((r, i) => (!r || r === MULTIPLA || leitura.fracas?.[i] ? i : -1)).filter((i) => i >= 0),
+  );
+  const duvidas = conferir.length;
   const pendentes = prova.alunos.filter((a) => !corrigidos.has(a.numero));
   const feitos = prova.alunos.filter((a) => corrigidos.has(a.numero));
 
@@ -1045,11 +1054,23 @@ function PainelLeitura({
             {a}
           </div>
         ))}
-        {duvidas > 0 && (
-          <p className="nota-rodape" style={{ marginTop: 0 }}>
-            {duvidas} {duvidas === 1 ? "questão ficou" : "questões ficaram"} em branco ou com 2+ marcas. Toque numa letra para
-            corrigir a leitura.
-          </p>
+        {leitura.recorte && conferir.length > 0 ? (
+          <ConferirNaFoto
+            foto={leitura.recorte}
+            numQuestoes={prova.numQuestoes}
+            numAlternativas={prova.numAlternativas}
+            questoes={conferir}
+            respostas={leitura.respostas}
+            fracas={leitura.fracas}
+            onEscolher={(q, v) => onMudar({ ...leitura, respostas: leitura.respostas.map((x, i) => (i === q ? v : x)) })}
+          />
+        ) : (
+          duvidas > 0 && (
+            <p className="nota-rodape" style={{ marginTop: 0 }}>
+              {duvidas} {duvidas === 1 ? "questão ficou" : "questões ficaram"} em branco, com 2+ marcas ou com marca fraca.
+              Toque numa letra para corrigir a leitura.
+            </p>
+          )
         )}
 
         <GradeQuestoes

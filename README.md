@@ -97,6 +97,16 @@ data, e só dias com aula geram chamada.
    outra prova, nenhum aluno vem sugerido). Depois de cada leitura a câmera
    trava até a folha sair do quadro ou ser trocada (mexer > 8%), para nunca
    contar a mesma folha duas vezes. Desligado, todo gabarito abre o painel.
+   **Marca fraca nunca vira "em branco" calada** ([omr.ts](src/lib/prova/omr.ts)):
+   cada bolinha é comparada com as bolinhas vazias da mesma coluna na mesma
+   folha, e o papel de referência é medido em volta de cada bolinha (sombra
+   não inventa marca). Lápis claro, X, risco, ponto e pintura falhada são
+   lidos com a letra, mas como "marca fraca": a câmera para e o painel mostra
+   **o recorte da foto de cada questão em dúvida** (em branco, 2+ marcas ou
+   fraca), com as letras para o professor escolher ali mesmo
+   ([ConferirNaFoto.tsx](src/components/prova/ConferirNaFoto.tsx)). Medido em
+   fotos simuladas (boa, média, ruim, 480×640, sombra dura): nenhuma marca
+   lida como branco e nenhum erro salvo sem conferência.
    **Foto do gabarito:** a cada correção pela câmera, o gabarito (cartão ou
    bloco, com o nome impresso) é recortado do mesmo quadro que deu a leitura,
    endireitado, em tons de cinza, e vira um JPEG de ~25–80 KB

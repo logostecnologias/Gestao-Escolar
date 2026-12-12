@@ -80,8 +80,8 @@ export function decidir(opts: {
   if (fracas.length) {
     motivos.push(
       fracas.length === 1
-        ? `Marca fraca ou rasurada na questão ${fracas[0]} — confira.`
-        : `Marcas fracas ou rasuradas nas questões ${fracas.join(", ")} — confira.`,
+        ? `Marca fraca ou rasurada na questão ${fracas[0]} — confira na foto.`
+        : `Marcas fracas ou rasuradas nas questões ${fracas.join(", ")} — confira na foto.`,
     );
   }
   if (!confirmada && motivos.length === 0) motivos.push("A leitura oscilou — confira antes de salvar.");

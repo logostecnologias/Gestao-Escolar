@@ -6,6 +6,15 @@
  */
 import { moldesDaProva, aplicar, homografia, type ImagemCinza, type ResultadoLeitura } from "./omr";
 
+/** Foto recortada + onde ela fica no molde (para achar cada questão dentro dela). */
+export interface FotoGabarito extends ImagemCinza {
+  tipo: ResultadoLeitura["tipo"];
+  /** pixels da foto por mm do molde */
+  pxPorMm: number;
+  /** coordenada (mm do molde) do canto de cima-esquerda da foto, nos dois eixos */
+  origemMm: number;
+}
+
 /** Maior lado da foto guardada, em pixels (≈ 3,4 px/mm num A4: bolinhas e nome legíveis). */
 export const LADO_MAX_FOTO = 1000;
 /** Resolução máxima (px/mm), para o bloco pequeno não virar uma imagem enorme. */
@@ -19,7 +28,7 @@ export function recortarGabarito(
   numQuestoes: number,
   numAlternativas: number,
   ladoMax = LADO_MAX_FOTO,
-): ImagemCinza | null {
+): FotoGabarito | null {
   const molde = moldesDaProva(numQuestoes, numAlternativas).find((m) => m.tipo === r.tipo);
   if (!molde || r.cantos?.length !== 4) return null;
   const H = homografia(
@@ -59,5 +68,5 @@ export function recortarGabarito(
       dados[v * largura + u] = topo * (1 - ay) + baixo * ay;
     }
   }
-  return { dados, largura, altura };
+  return { dados, largura, altura, tipo: r.tipo, pxPorMm: ppm, origemMm: x0 };
 }
