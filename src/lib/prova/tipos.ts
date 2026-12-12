@@ -20,8 +20,30 @@ export interface Prova {
   gabarito: string[];
   valor: number;
   alunos: AlunoProva[];
+  /** Assunto de cada questão (banco de questões); '' = sem assunto. Mesmo tamanho do gabarito. */
+  assuntos: string[];
+  /** Prova da qual esta foi copiada (para comparar turmas), ou null. */
+  origemId: string | null;
   criadoEm: string;
 }
+
+/** Uma prova qualquer do professor (de qualquer turma), para reaproveitar. */
+export interface ProvaAnterior {
+  id: string;
+  titulo: string;
+  nomeTurma: string;
+  nomeDisciplina: string;
+  dataProva: string | null;
+  numQuestoes: number;
+  numAlternativas: number;
+  valor: number;
+  gabaritoCompleto: boolean;
+  temAssuntos: boolean;
+  criadoEm: string;
+}
+
+/** Tamanho máximo do assunto de uma questão. */
+export const MAX_ASSUNTO = 80;
 
 export interface ResumoProva {
   id: string;

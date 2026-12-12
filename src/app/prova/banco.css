@@ -1,0 +1,377 @@
+/* ============================================================
+   BANCO DE QUESTÕES e reaproveitamento de provas
+   (assunto das questões, "usar em outra turma", página do banco)
+   ============================================================ */
+
+/* campo de texto/seleção fora de um .campo */
+.entrada {
+  width: 100%;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tinta);
+  background: #fff;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-sm);
+}
+.entrada:focus,
+.bq-filtros select:focus,
+.bq-busca input:focus,
+.assuntos input:focus {
+  outline: none;
+  border-color: var(--lousa);
+  box-shadow: 0 0 0 4px rgba(15, 76, 69, 0.1);
+}
+
+/* ---------- prova nova a partir de uma antiga ---------- */
+.reaproveitar {
+  padding: 14px 16px 4px;
+  margin-bottom: 18px;
+  background: var(--ocre-claro);
+  border-radius: var(--raio);
+}
+.reaproveitar-nota {
+  margin: 10px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5c4700;
+}
+.valor-fixo {
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 2px dashed var(--linha);
+  border-radius: var(--raio-sm);
+  color: var(--tinta-suave);
+}
+
+/* ---------- assunto de cada questão ---------- */
+.assuntos {
+  margin-top: 22px;
+  padding: 0;
+}
+.assuntos > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  font-size: 16px;
+}
+.assuntos > summary::-webkit-details-marker {
+  display: none;
+}
+.assuntos > summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-right: 2.2px solid var(--lousa);
+  border-bottom: 2.2px solid var(--lousa);
+  transform: rotate(45deg);
+  margin: -4px 4px 0 0;
+  transition: transform 0.15s ease;
+}
+.assuntos[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+.assuntos > summary > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.assuntos-opcional {
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  margin-left: 4px;
+}
+.assuntos-cont {
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+.assuntos > .nota-rodape,
+.assuntos-faixa,
+.assuntos-lista {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+.assuntos-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--raio-sm);
+  background: var(--papel);
+  font-weight: 600;
+  font-size: 14px;
+}
+.assuntos input {
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tinta);
+  background: #fff;
+  border: 2px solid var(--linha);
+  border-radius: 9px;
+  min-width: 0;
+}
+.assuntos-faixa input[inputmode="numeric"] {
+  width: 54px;
+  text-align: center;
+}
+.assuntos-faixa .assuntos-texto {
+  flex: 1 1 160px;
+}
+.assuntos-faixa .btn {
+  padding: 9px 16px;
+}
+.assuntos-lista {
+  list-style: none;
+  padding: 14px 0 18px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.assuntos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.assuntos-lista .q-num {
+  width: 26px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+.assuntos-lista input {
+  flex: 1;
+}
+
+/* assunto na análise por questão */
+.qa-assunto {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #5b4fa3 12%, #fff);
+  color: #4a3f8c;
+}
+
+/* ---------- usar em outra turma ---------- */
+.usar-outra {
+  display: block;
+  margin-top: 22px;
+}
+.usar-outra-painel {
+  margin-top: 22px;
+  padding: 18px;
+}
+.usar-outra-painel h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.usar-outra-turmas {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin-bottom: 10px;
+}
+.usar-outra-turmas small {
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+
+/* ---------- página do banco ---------- */
+.bq-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.bq-filtros .segmentos-mini {
+  grid-template-columns: repeat(3, auto);
+}
+.bq-filtros select,
+.bq-busca input {
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--tinta);
+  background: #fff;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-sm);
+}
+.bq-busca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.bq-busca input {
+  flex: 1 1 240px;
+}
+.bq-filtro-ativo {
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: var(--lousa);
+  color: var(--giz);
+  font-weight: 700;
+  font-size: 14px;
+}
+.bq-lista {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.bq-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "titulo acerto"
+    "meta acerto";
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+  padding: 13px 16px;
+  text-align: left;
+  background: var(--cartao);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  transition: border-color 0.15s ease;
+}
+.bq-item:hover {
+  border-color: #cfc7b4;
+}
+.bq-titulo {
+  grid-area: titulo;
+  font-weight: 700;
+  font-size: 16px;
+}
+.bq-meta {
+  grid-area: meta;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.bq-q {
+  display: inline-block;
+  min-width: 34px;
+  color: var(--tinta-suave);
+}
+.bq-sem {
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.bq-acerto {
+  grid-area: acerto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 112px;
+}
+.bq-trilho {
+  width: 112px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--papel);
+  overflow: hidden;
+}
+.bq-trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--presente);
+}
+.bq-acerto[data-faixa="medio"] .bq-trilho span {
+  background: var(--marca-texto-escuro);
+}
+.bq-acerto[data-faixa="baixo"] .bq-trilho span {
+  background: var(--falta);
+}
+.bq-pct {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+.bq-acerto[data-faixa="baixo"] .bq-pct {
+  color: #b23a28;
+}
+@media (max-width: 520px) {
+  .bq-item {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "titulo"
+      "meta"
+      "acerto";
+  }
+  .bq-acerto {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .bq-trilho {
+    flex: 1;
+  }
+}
+.bq-familias {
+  display: grid;
+  gap: 14px;
+}
+.bq-familia {
+  padding: 18px;
+}
+.bq-familia h2 {
+  font-size: 18px;
+}
+.bq-tabela {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.bq-tabela th {
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--linha);
+}
+.bq-tabela td {
+  padding: 10px 8px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--linha);
+}
+.bq-tabela tbody tr {
+  cursor: pointer;
+}
+.bq-tabela tbody tr:hover {
+  background: var(--papel);
+}
+.bq-tabela td:last-child,
+.bq-tabela th:last-child {
+  text-align: right;
+}
+.bq-tabela td[data-abaixo] {
+  color: #b23a28;
+}

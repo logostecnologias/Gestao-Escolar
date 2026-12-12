@@ -50,6 +50,30 @@ export const MODULOS: Modulo[] = [
     destaque: true,
   },
   {
+    chave: "alunos",
+    nome: "Alunos e Anotações",
+    descricao: "Ficha de cada aluno: anotações, ocorrências, faltas e notas.",
+    icone: "alunos",
+    cor: "#1E8AA0",
+    // módulo nosso (o Geduc não tem anotação do professor por aluno)
+    geducClass: "",
+    rota: "/alunos",
+    pronto: true,
+    destaque: true,
+  },
+  {
+    chave: "atencao",
+    nome: "Alunos em Atenção",
+    descricao: "Quem está faltando, abaixo da média ou com ocorrências.",
+    icone: "atencao",
+    cor: "#C24D2C",
+    // módulo nosso: junta chamadas, provas e anotações feitas no SIEG
+    geducClass: "",
+    rota: "/alunos/atencao",
+    pronto: true,
+    destaque: true,
+  },
+  {
     chave: "notas",
     nome: "Registrar Notas",
     descricao: "Lançar notas das avaliações do bimestre.",
@@ -110,9 +134,9 @@ export const MODULOS: Modulo[] = [
     pronto: false,
   },
   {
-    chave: "alunos",
+    chave: "relacao-alunos",
     nome: "Relação de Alunos",
-    descricao: "Lista e dados dos alunos da turma.",
+    descricao: "Lista e dados cadastrais dos alunos (relatório do Geduc).",
     icone: "alunos",
     cor: "#1E8AA0",
     geducClass: "AlunosReport",

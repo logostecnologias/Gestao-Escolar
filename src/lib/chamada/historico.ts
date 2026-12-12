@@ -137,3 +137,26 @@ export async function listarChamadas(cpf: string, idTurma: string, limite = 20):
   if (error) falha(error);
   return (data as Linha[]).map(paraChamada);
 }
+
+/**
+ * TODAS as chamadas do professor nessa turma (para a frequência de cada
+ * aluno). Pagina para não perder linha no corte de 1000 do Supabase.
+ */
+export async function listarTodasChamadas(cpf: string, idTurma: string): Promise<ChamadaSalva[]> {
+  const PAGINA = 1000;
+  const saida: ChamadaSalva[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await supabaseAdmin()
+      .from("chamadas")
+      .select("id,id_turma,nome_turma,id_disciplina,nome_disciplina,data_aula,id_bimestre,alunos,status,erro,atualizado_em,enviada_em")
+      .eq("cpf", cpf)
+      .eq("id_turma", idTurma)
+      .order("data_aula", { ascending: true })
+      .order("id", { ascending: true })
+      .range(de, de + PAGINA - 1);
+    if (error) falha(error);
+    saida.push(...(data as Linha[]).map(paraChamada));
+    if (!data || data.length < PAGINA) break;
+  }
+  return saida;
+}

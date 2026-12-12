@@ -50,6 +50,7 @@ export function AnaliseQuestoes({
   valor,
   respostas,
   nomes,
+  assuntos,
 }: {
   gabarito: string[];
   numAlternativas: number;
@@ -57,6 +58,8 @@ export function AnaliseQuestoes({
   respostas: RespostaAluno[];
   /** nº do cartão → nome do aluno */
   nomes: Map<number, string>;
+  /** assunto de cada questão (opcional) */
+  assuntos?: string[];
 }) {
   const [ordem, setOrdem] = useState<Ordem>("numero");
   const [aberta, setAberta] = useState<number | null>(null);
@@ -146,6 +149,7 @@ export function AnaliseQuestoes({
             aberta={aberta === a.q}
             onAbrir={() => setAberta(aberta === a.q ? null : a.q)}
             nomes={nomes}
+            assunto={assuntos?.[a.q]?.trim() ?? ""}
           />
         ))}
       </ul>
@@ -162,11 +166,13 @@ function LinhaQuestao({
   aberta,
   onAbrir,
   nomes,
+  assunto,
 }: {
   a: AnaliseQuestao;
   aberta: boolean;
   onAbrir: () => void;
   nomes: Map<number, string>;
+  assunto: string;
 }) {
   const anulada = a.gabarito === ANULADA;
   const semGabarito = !a.gabarito;
@@ -183,6 +189,7 @@ function LinhaQuestao({
             <span className="qa-certa">
               {anulada ? "anulada" : semGabarito ? "sem gabarito" : `certa: ${a.gabarito}`}
             </span>
+            {assunto && <span className="qa-assunto">{assunto}</span>}
             {a.acertoPct !== null && !anulada && (
               <span className="qa-pct" data-baixa={a.acertoPct < 50 || undefined}>
                 {a.acertoPct}% acertou

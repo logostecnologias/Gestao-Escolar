@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exigirSessao, respostaErro } from "@/lib/api";
 import { ErroGeduc } from "@/lib/geduc/tipos";
-import { criarProva, listarProvas, validarNovaProva } from "@/lib/prova/banco";
+import { criarProva, listarProvas, listarProvasAnteriores, validarNovaProva } from "@/lib/prova/banco";
 
 export const runtime = "nodejs";
 
-/** GET /api/provas?turma=123 — provas do professor nessa turma. */
+/**
+ * GET /api/provas?turma=123 — provas do professor nessa turma.
+ * GET /api/provas?todas=1   — todas as provas dele, de qualquer turma (para reaproveitar).
+ */
 export async function GET(req: NextRequest) {
   try {
     const s = await exigirSessao();
+    if (req.nextUrl.searchParams.get("todas") === "1") {
+      return NextResponse.json({ provas: await listarProvasAnteriores(s.cpf) });
+    }
     const idTurma = req.nextUrl.searchParams.get("turma") ?? "";
     if (!/^\d+$/.test(idTurma)) throw new ErroGeduc("Turma inválida.", "validacao");
     return NextResponse.json({ provas: await listarProvas(s.cpf, idTurma) });

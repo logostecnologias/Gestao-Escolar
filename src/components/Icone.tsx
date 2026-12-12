@@ -28,7 +28,8 @@ export type NomeIcone =
   | "camera"
   | "imprimir"
   | "copiar"
-  | "mais";
+  | "mais"
+  | "atencao";
 
 const CAMINHOS: Record<NomeIcone, React.ReactNode> = {
   // prancheta com check: a chamada
@@ -169,6 +170,13 @@ const CAMINHOS: Record<NomeIcone, React.ReactNode> = {
     <>
       <path d="M12 5v14" />
       <path d="M5 12h14" />
+    </>
+  ),
+  // bandeira: alunos em atenção
+  atencao: (
+    <>
+      <path d="M6 21V4" />
+      <path d="M6 4.5c2.5-1.4 4.6-.6 6.5.3s4 1.7 5.5.6v8.2c-1.5 1.1-3.6.3-5.5-.6s-4-1.7-6.5-.3" />
     </>
   ),
 };

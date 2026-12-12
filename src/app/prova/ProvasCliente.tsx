@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AlunoDia, ContextoRegistro } from "@/lib/geduc/tipos";
-import type { AlunoProva, ResumoProva } from "@/lib/prova/tipos";
+import { formatarNota, type AlunoProva, type Prova, type ProvaAnterior, type ResumoProva } from "@/lib/prova/tipos";
 import { MAX_QUESTOES } from "@/lib/prova/layout";
 import { SemSessao, hojeIso, isoParaBR, pedir } from "@/lib/prova/http";
 import { Topo } from "@/components/Topo";
@@ -40,6 +40,10 @@ export default function ProvasCliente() {
   const [valor, setValor] = useState("10");
   const [ocupado, setOcupado] = useState("");
   const [semAula, setSemAula] = useState(false);
+  // reaproveitar: prova antiga (de qualquer turma) que serve de ponto de partida
+  const [anteriores, setAnteriores] = useState<ProvaAnterior[] | null>(null);
+  const [base, setBase] = useState<ProvaAnterior | null>(null);
+  const idBase = params.get("base") ?? "";
 
   const tratar = useCallback(
     (e: unknown) => {
@@ -62,10 +66,38 @@ export default function ProvasCliente() {
       });
   }, [idTurma, router, tratar]);
 
+  // "Usar em outra turma" chega aqui com ?base=<id>: abre direto a prova nova
+  const abriuBase = useRef(false);
+  useEffect(() => {
+    if (!idBase || !idTurma || abriuBase.current) return;
+    abriuBase.current = true;
+    abrirNova();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idBase, idTurma]);
+
+  function escolherBase(p: ProvaAnterior | null) {
+    setBase(p);
+    if (!p) return;
+    setTitulo(p.titulo);
+    setNumQuestoes(p.numQuestoes);
+    setNumAlternativas(p.numAlternativas);
+    setValor(formatarNota(p.valor));
+  }
+
   async function abrirNova() {
     setErro("");
     setSemAula(false);
     setFase("nova");
+    if (anteriores === null) {
+      pedir<{ provas: ProvaAnterior[] }>("/api/provas?todas=1")
+        .then((d) => {
+          setAnteriores(d.provas);
+          // veio de "Usar em outra turma": já começa com a prova escolhida
+          const p = idBase ? d.provas.find((x) => x.id === idBase) : undefined;
+          if (p) escolherBase(p);
+        })
+        .catch(() => setAnteriores([]));
+    }
     if (ctx) return;
     try {
       const c = await pedir<ContextoRegistro>("/api/registro", "POST", { idTurma });
@@ -113,6 +145,15 @@ export default function ProvasCliente() {
         }
         alunos = lista;
       }
+      // reaproveitando: o gabarito e os assuntos vêm da prova antiga
+      let gabarito: string[] = Array(numQuestoes).fill("");
+      let assuntos: string[] = [];
+      if (base) {
+        setOcupado("Copiando o gabarito…");
+        const { prova: antiga } = await pedir<{ prova: Prova }>(`/api/provas/${base.id}`);
+        gabarito = antiga.gabarito;
+        assuntos = antiga.assuntos ?? [];
+      }
       setOcupado("Criando a prova…");
       const disc = ctx?.disciplinas.find((d) => d.id === disciplina);
       const { id } = await pedir<{ id: string }>("/api/provas", "POST", {
@@ -122,10 +163,12 @@ export default function ProvasCliente() {
         nomeDisciplina: disc?.nome ?? "",
         titulo: titulo.trim(),
         dataProva: dataIso,
-        numQuestoes,
-        numAlternativas,
+        numQuestoes: base ? base.numQuestoes : numQuestoes,
+        numAlternativas: base ? base.numAlternativas : numAlternativas,
         valor: Number(valor.replace(",", ".")),
-        gabarito: Array(numQuestoes).fill(""),
+        gabarito,
+        assuntos,
+        origemId: base?.id ?? null,
         alunos,
       });
       router.replace(`/prova/ver?id=${id}&${sufixo}&aba=gabarito`);
@@ -164,6 +207,32 @@ export default function ProvasCliente() {
           <p className="secao-sub">Depois você marca o gabarito e imprime os cartões-resposta.</p>
 
           {erro && <div className="alerta alerta-erro">{erro}</div>}
+
+          {anteriores && anteriores.length > 0 && (
+            <div className="campo reaproveitar">
+              <label htmlFor="base">Começar de uma prova que você já fez?</label>
+              <select
+                id="base"
+                value={base?.id ?? ""}
+                onChange={(e) => escolherBase(anteriores.find((p) => p.id === e.target.value) ?? null)}
+              >
+                <option value="">Não, começar do zero</option>
+                {anteriores.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {[p.titulo, p.nomeTurma, isoParaBR(p.dataProva || p.criadoEm.slice(0, 10))].filter(Boolean).join(" · ")}
+                  </option>
+                ))}
+              </select>
+              {base && (
+                <p className="reaproveitar-nota">
+                  Vêm junto: {base.numQuestoes} questões ({ALTERNATIVAS.find((a) => a.n === base.numAlternativas)?.rotulo ?? ""})
+                  {base.gabaritoCompleto ? ", o gabarito" : ", o gabarito que já estiver marcado"}
+                  {base.temAssuntos ? " e os assuntos" : ""}. A lista de alunos é a desta turma. Depois você compara as
+                  turmas no Banco de questões.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="campo">
             <label htmlFor="titulo">Nome da prova</label>
@@ -207,6 +276,12 @@ export default function ProvasCliente() {
           </div>
 
           <div className="campos-lado">
+            {base ? (
+              <div className="campo">
+                <label>Questões</label>
+                <div className="valor-fixo">{base.numQuestoes}</div>
+              </div>
+            ) : (
             <div className="campo">
               <label htmlFor="nq">Questões</label>
               <div className="passo-num">
@@ -227,12 +302,14 @@ export default function ProvasCliente() {
                 </button>
               </div>
             </div>
+            )}
             <div className="campo">
               <label htmlFor="valor">Vale (pontos)</label>
               <input id="valor" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
             </div>
           </div>
 
+          {!base && (
           <div className="campo">
             <label>Alternativas</label>
             <div className="segmentos">
@@ -249,6 +326,7 @@ export default function ProvasCliente() {
               ))}
             </div>
           </div>
+          )}
 
           {semAula ? (
             <div className="alerta alerta-info">
@@ -286,6 +364,9 @@ export default function ProvasCliente() {
                 Boletim da turma
               </button>
             )}
+            <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/banco?${sufixo}`)}>
+              Banco de questões
+            </button>
             <button className="btn btn-ocre btn-auto" onClick={abrirNova}>
               <Icone nome="mais" tamanho={20} traco={2.2} />
               Nova prova

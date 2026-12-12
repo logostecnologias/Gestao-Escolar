@@ -15,6 +15,8 @@ import { decidir } from "@/lib/prova/automatico";
 import { ProvaPdf } from "@/components/prova/ProvaPdf";
 import { EscolherAlunos, useEscolhaDeAlunos } from "@/components/prova/EscolherAlunos";
 import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
+import { EditorAssuntos } from "@/components/prova/EditorAssuntos";
+import { UsarEmOutraTurma } from "@/components/prova/UsarEmOutraTurma";
 import { AnaliseQuestoes, DistribuicaoNotas } from "@/components/prova/AnaliseQuestoes";
 import { MEDIA_ESCOLA, abaixoDaMedia, gerarCsv, mediaDaProva, nomeArquivo, planilhaDaProva, resumirNotas } from "@/lib/prova/relatorio";
 import { baixarTexto } from "@/lib/prova/baixar";
@@ -58,6 +60,9 @@ export default function ProvaDetalhe() {
   const [gab, setGab] = useState<string[]>([]);
   const [valor, setValor] = useState("10");
   const [gabSujo, setGabSujo] = useState(false);
+  // assunto de cada questão (banco de questões)
+  const [assuntos, setAssuntos] = useState<string[]>([]);
+  const [assSujo, setAssSujo] = useState(false);
   const [salvandoGab, setSalvandoGab] = useState(false);
   const [lendoGab, setLendoGab] = useState(false);
 
@@ -109,6 +114,7 @@ export default function ProvaDetalhe() {
         setProva(d.prova);
         setRespostas(d.respostas);
         setGab(d.prova.gabarito);
+        setAssuntos(d.prova.assuntos);
         setValor(formatarNota(d.prova.valor));
       })
       .catch(tratar);
@@ -182,9 +188,17 @@ export default function ProvaDetalhe() {
     setSalvandoGab(true);
     setErro("");
     try {
-      await pedir(`/api/provas/${prova.id}`, "PATCH", { gabarito: gab, valor: valorNum });
-      setProva({ ...prova, gabarito: gab, valor: valorNum });
+      // assuntos só vão quando mudaram (antes da migração a coluna não existe)
+      const limpos = assuntos.map((a) => a.trim().replace(/\s+/g, " "));
+      await pedir(`/api/provas/${prova.id}`, "PATCH", {
+        gabarito: gab,
+        valor: valorNum,
+        ...(assSujo ? { assuntos: limpos } : {}),
+      });
+      setProva({ ...prova, gabarito: gab, valor: valorNum, assuntos: assSujo ? limpos : prova.assuntos });
+      if (assSujo) setAssuntos(limpos);
       setGabSujo(false);
+      setAssSujo(false);
       setAviso("Gabarito salvo.");
     } catch (e) {
       tratar(e);
@@ -500,7 +514,7 @@ export default function ProvaDetalhe() {
             {ABAS.map((a) => (
               <button key={a.chave} aria-pressed={aba === a.chave} data-ativo={aba === a.chave || undefined} onClick={() => trocarAba(a.chave)}>
                 {a.rotulo}
-                {a.chave === "gabarito" && (gabSujo || !gabCompleto) && <span className="ponto" aria-label="pendente" />}
+                {a.chave === "gabarito" && (gabSujo || assSujo || !gabCompleto) && <span className="ponto" aria-label="pendente" />}
                 {a.chave === "notas" && respostas.length > 0 && <span className="cont">{respostas.length}</span>}
               </button>
             ))}
@@ -567,6 +581,16 @@ export default function ProvaDetalhe() {
                 }}
               />
 
+              <EditorAssuntos
+                assuntos={assuntos}
+                onMudar={(novos) => {
+                  setAssuntos(novos);
+                  setAssSujo(true);
+                }}
+              />
+
+              <UsarEmOutraTurma idProva={prova.id} idTurmaAtual={idTurma} />
+
               <button className="btn-perigo" onClick={apagarProva}>
                 Apagar esta prova
               </button>
@@ -574,8 +598,8 @@ export default function ProvaDetalhe() {
 
             <div className="barra-fixa">
               <div className="dentro">
-                <button className="btn" onClick={salvarGabarito} disabled={!gabSujo || salvandoGab}>
-                  {salvandoGab ? "Salvando…" : gabSujo ? "Salvar gabarito" : "Gabarito salvo"}
+                <button className="btn" onClick={salvarGabarito} disabled={!(gabSujo || assSujo) || salvandoGab}>
+                  {salvandoGab ? "Salvando…" : gabSujo || assSujo ? "Salvar gabarito" : "Gabarito salvo"}
                 </button>
               </div>
             </div>
@@ -895,6 +919,7 @@ export default function ProvaDetalhe() {
                   valor={valorNum}
                   respostas={respostas}
                   nomes={nomes}
+                  assuntos={prova.assuntos}
                 />
                 <DistribuicaoNotas notas={notasDaTurma} valor={valorNum} />
               </>

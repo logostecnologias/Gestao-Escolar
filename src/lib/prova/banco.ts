@@ -1,7 +1,16 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { ErroGeduc } from "@/lib/geduc/tipos";
 import { LETRAS, MAX_ALUNOS, MAX_QUESTOES } from "./layout";
-import { ANULADA, MULTIPLA, type AlunoProva, type Prova, type RespostaAluno, type ResumoProva } from "./tipos";
+import {
+  ANULADA,
+  MAX_ASSUNTO,
+  MULTIPLA,
+  type AlunoProva,
+  type Prova,
+  type ProvaAnterior,
+  type RespostaAluno,
+  type ResumoProva,
+} from "./tipos";
 
 /**
  * Acesso às provas no Supabase. Tudo passa pelo servidor com a chave de
@@ -23,6 +32,9 @@ interface LinhaProva {
   gabarito: string[];
   valor: number | string;
   alunos: AlunoProva[];
+  /** colunas da migração de 12/12/2026: podem não existir num banco antigo */
+  assuntos?: string[] | null;
+  origem_id?: string | null;
   criado_em: string;
 }
 
@@ -40,6 +52,8 @@ function paraProva(l: LinhaProva): Prova {
     gabarito: l.gabarito,
     valor: Number(l.valor),
     alunos: l.alunos ?? [],
+    assuntos: Array.from({ length: l.num_questoes }, (_, i) => l.assuntos?.[i] ?? ""),
+    origemId: l.origem_id ?? null,
     criadoEm: l.criado_em,
   };
 }
@@ -85,6 +99,20 @@ function texto(v: unknown, max: number): string {
   return String(v ?? "").trim().slice(0, max);
 }
 
+/** Um assunto por questão: texto curto, espaços simples. */
+function validarAssuntos(a: unknown, n: number): string[] {
+  const arr = Array.isArray(a) ? a : [];
+  return Array.from({ length: n }, (_, i) => texto(arr[i], MAX_ASSUNTO).replace(/\s+/g, " "));
+}
+
+/** Erro de coluna que ainda não existe (migração de 12/12/2026 não rodada). */
+function semMigracao(e: { code?: string; message?: string } | null): boolean {
+  return e?.code === "42703" || e?.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(e?.message ?? "");
+}
+
+const AVISO_MIGRACAO =
+  "O banco ainda não tem as colunas do banco de questões. Rode o arquivo supabase/migracao-2026-12-12.sql no SQL Editor do Supabase.";
+
 export interface NovaProva {
   idTurma: string;
   nomeTurma: string;
@@ -97,6 +125,9 @@ export interface NovaProva {
   valor: number;
   gabarito: string[];
   alunos: AlunoProva[];
+  assuntos: string[];
+  /** prova de onde esta foi copiada (conferida no criarProva) */
+  origemId: string | null;
 }
 
 export function validarNovaProva(b: Record<string, unknown>): NovaProva {
@@ -136,6 +167,8 @@ export function validarNovaProva(b: Record<string, unknown>): NovaProva {
     valor: Math.round(valor * 100) / 100,
     gabarito: validarGabarito(b.gabarito, numQuestoes, numAlternativas),
     alunos,
+    assuntos: validarAssuntos(b.assuntos, numQuestoes),
+    origemId: /^[0-9a-f-]{36}$/i.test(String(b.origemId ?? "")) ? String(b.origemId) : null,
   };
 }
 
@@ -169,10 +202,24 @@ export async function listarProvas(cpf: string, idTurma: string): Promise<Resumo
 }
 
 export async function criarProva(cpf: string, p: NovaProva): Promise<string> {
+  // copiada de outra prova: tem que ser do mesmo professor; guarda a "raiz"
+  // (a primeira de todas), para a comparação entre turmas juntar a família toda
+  let origemId: string | null = null;
+  if (p.origemId) {
+    const base = await buscarProva(cpf, p.origemId);
+    origemId = base.origemId ?? base.id;
+  }
+  const extras: Record<string, unknown> = {};
+  // só manda as colunas novas quando há o que guardar: assim, antes da
+  // migração, criar prova do jeito de sempre continua funcionando
+  if (p.assuntos.some(Boolean)) extras.assuntos = p.assuntos;
+  if (origemId) extras.origem_id = origemId;
+
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("provas")
     .insert({
+      ...extras,
       cpf,
       id_turma: p.idTurma,
       nome_turma: p.nomeTurma,
@@ -188,8 +235,48 @@ export async function criarProva(cpf: string, p: NovaProva): Promise<string> {
     })
     .select("id")
     .single();
-  if (error) falha(error);
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO, "desconhecido");
+    falha(error);
+  }
   return data!.id as string;
+}
+
+/**
+ * Todas as provas do professor, de todas as turmas (para começar uma prova
+ * nova a partir de uma antiga). A mais recente primeiro.
+ */
+export async function listarProvasAnteriores(cpf: string): Promise<ProvaAnterior[]> {
+  const db = supabaseAdmin();
+  const saida: ProvaAnterior[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    // "*" e não colunas nomeadas: funciona antes e depois da migração
+    const { data, error } = await db
+      .from("provas")
+      .select("*")
+      .eq("cpf", cpf)
+      .order("criado_em", { ascending: false })
+      .order("id", { ascending: true })
+      .range(de, de + PAGINA - 1);
+    if (error) falha(error);
+    for (const l of (data ?? []) as LinhaProva[]) {
+      saida.push({
+        id: l.id,
+        titulo: l.titulo,
+        nomeTurma: l.nome_turma,
+        nomeDisciplina: l.nome_disciplina,
+        dataProva: l.data_prova,
+        numQuestoes: l.num_questoes,
+        numAlternativas: l.num_alternativas,
+        valor: Number(l.valor),
+        gabaritoCompleto: (l.gabarito ?? []).every((g) => g !== ""),
+        temAssuntos: (l.assuntos ?? []).some(Boolean),
+        criadoEm: l.criado_em,
+      });
+    }
+    if (!data || data.length < PAGINA) break;
+  }
+  return saida;
 }
 
 export async function buscarProva(cpf: string, id: string): Promise<Prova> {
@@ -227,15 +314,25 @@ export async function carregarBoletim(
   idTurma: string,
 ): Promise<{ provas: Prova[]; respostas: Map<string, RespostaAluno[]> }> {
   if (!/^\d+$/.test(idTurma)) throw new ErroGeduc("Turma inválida.", "validacao");
+  return carregarProvasComRespostas(cpf, idTurma);
+}
+
+/**
+ * As provas do professor (de uma turma, ou de todas com `idTurma` null) e as
+ * respostas de cada uma. Pagina as duas consultas para nunca perder linha no
+ * corte de 1000 do Supabase.
+ */
+export async function carregarProvasComRespostas(
+  cpf: string,
+  idTurma: string | null,
+): Promise<{ provas: Prova[]; respostas: Map<string, RespostaAluno[]> }> {
   const db = supabaseAdmin();
 
   const provas: Prova[] = [];
   for (let de = 0; ; de += PAGINA) {
-    const { data, error } = await db
-      .from("provas")
-      .select("*")
-      .eq("cpf", cpf)
-      .eq("id_turma", idTurma)
+    let consulta = db.from("provas").select("*").eq("cpf", cpf);
+    if (idTurma !== null) consulta = consulta.eq("id_turma", idTurma);
+    const { data, error } = await consulta
       .order("criado_em", { ascending: true })
       .order("id", { ascending: true })
       .range(de, de + PAGINA - 1);
@@ -279,9 +376,13 @@ export async function atualizarProva(cpf: string, id: string, b: Record<string, 
     if (!(v > 0 && v <= 1000)) throw new ErroGeduc("Valor da prova inválido.", "validacao");
     mud.valor = Math.round(v * 100) / 100;
   }
+  if (b.assuntos !== undefined) mud.assuntos = validarAssuntos(b.assuntos, p.numQuestoes);
   const db = supabaseAdmin();
   const { error } = await db.from("provas").update(mud).eq("id", id).eq("cpf", cpf);
-  if (error) falha(error);
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO, "desconhecido");
+    falha(error);
+  }
 }
 
 export async function apagarProva(cpf: string, id: string): Promise<void> {
