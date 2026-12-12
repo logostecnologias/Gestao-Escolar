@@ -58,9 +58,11 @@ data, e só dias com aula geram chamada.
    alternativas (A–B até A–E) e valor. A lista de alunos vem da chamada daquele
    dia no Geduc e fica **congelada na prova** — o nº de cada aluno é o que vai
    impresso no cartão.
-2. **Gabarito**: toque na letra certa de cada questão, ou pinte um cartão em
-   branco com as respostas e leia pela câmera. Questão pode ser anulada (todos
-   ganham o ponto).
+2. **Gabarito**: toque na letra certa de cada questão. Questão pode ser
+   anulada (todos ganham o ponto). **Não há câmera nesta aba** (foi removida:
+   professor passava as provas dos alunos ali achando que corrigia, e nada era
+   salvo). A única câmera é a da aba Corrigir. Com o gabarito completo, a
+   prova já abre direto em Corrigir.
 3. **Imprimir** — dois jeitos, a câmera corrige os dois. No topo da aba,
    **"Quem vai fazer a prova"**: caixas de marcar por aluno (todos marcados
    de início, "Marcar/Desmarcar todos"). Só os marcados recebem cópia com nome

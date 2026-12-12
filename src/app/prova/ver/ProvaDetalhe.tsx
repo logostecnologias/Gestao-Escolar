@@ -48,7 +48,9 @@ export default function ProvaDetalhe() {
   const idTurma = params.get("turma") ?? "";
   const nomeTurma = params.get("nome") ?? "Turma";
   const sufixo = `turma=${idTurma}&nome=${encodeURIComponent(nomeTurma)}`;
-  const abaInicial = (params.get("aba") as Aba) ?? "gabarito";
+  // sem ?aba= na URL: abre em Gabarito; quando o gabarito já está pronto, vai para Corrigir (ver o carregamento)
+  const abaPedida = params.get("aba") as Aba | null;
+  const abaInicial = abaPedida ?? "gabarito";
 
   const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.chave === abaInicial) ? abaInicial : "gabarito");
   const [prova, setProva] = useState<Prova | null>(null);
@@ -64,7 +66,6 @@ export default function ProvaDetalhe() {
   const [assuntos, setAssuntos] = useState<string[]>([]);
   const [assSujo, setAssSujo] = useState(false);
   const [salvandoGab, setSalvandoGab] = useState(false);
-  const [lendoGab, setLendoGab] = useState(false);
 
   // cartões
   const [brancos, setBrancos] = useState("5");
@@ -116,9 +117,11 @@ export default function ProvaDetalhe() {
         setGab(d.prova.gabarito);
         setAssuntos(d.prova.assuntos);
         setValor(formatarNota(d.prova.valor));
+        // gabarito já pronto e nenhuma aba pedida: abre direto em Corrigir
+        if (!abaPedida && d.prova.gabarito.length > 0 && d.prova.gabarito.every(Boolean)) setAba("corrigir");
       })
       .catch(tratar);
-  }, [id, idTurma, sufixo, router, tratar]);
+  }, [id, idTurma, sufixo, router, tratar, abaPedida]);
 
   // impressão: monta as folhas e chama o diálogo do navegador
   useEffect(() => {
@@ -174,7 +177,6 @@ export default function ProvaDetalhe() {
   function trocarAba(a: Aba) {
     setAba(a);
     setLeitura(null);
-    setLendoGab(false);
     setAberto(null);
     setEdicao(null);
     const u = new URL(window.location.href);
@@ -205,14 +207,6 @@ export default function ProvaDetalhe() {
     } finally {
       setSalvandoGab(false);
     }
-  }
-
-  function gabaritoLido(r: ResultadoLeitura) {
-    setGab(r.respostas.map((x) => (x === MULTIPLA ? "" : x)));
-    setGabSujo(true);
-    setLendoGab(false);
-    const faltam = r.respostas.filter((x) => !x || x === MULTIPLA).length;
-    setAviso(faltam ? `Gabarito lido — confira as ${faltam} questões sem resposta.` : "Gabarito lido. Confira e salve.");
   }
 
   async function apagarProva() {
@@ -536,10 +530,6 @@ export default function ProvaDetalhe() {
                   <h1 className="secao-titulo">Gabarito</h1>
                   <p className="secao-sub">Toque na letra certa de cada questão.</p>
                 </div>
-                <button className="btn btn-fantasma btn-auto" onClick={() => setLendoGab(true)}>
-                  <Icone nome="camera" tamanho={20} />
-                  Ler pela câmera
-                </button>
               </div>
 
               <div className="gab-status">
@@ -553,23 +543,6 @@ export default function ProvaDetalhe() {
               </div>
 
               {erro && <div className="alerta alerta-erro">{erro}</div>}
-
-              {lendoGab && (
-                <div className="cartao bloco-scanner">
-                  <p className="nota-rodape" style={{ marginTop: 0 }}>
-                    Pinte um gabarito em branco (cartão ou cópia da prova) com as respostas certas e aponte a câmera.
-                  </p>
-                  <Scanner
-                    numQuestoes={prova.numQuestoes}
-                    numAlternativas={prova.numAlternativas}
-                    pausado={false}
-                    onLido={gabaritoLido}
-                  />
-                  <button className="btn btn-fantasma" style={{ marginTop: 10 }} onClick={() => setLendoGab(false)}>
-                    Cancelar
-                  </button>
-                </div>
-              )}
 
               <GradeQuestoes
                 valores={gab}
