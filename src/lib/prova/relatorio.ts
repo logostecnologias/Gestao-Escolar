@@ -378,7 +378,15 @@ export interface MediaAluno {
   faltas: number;
 }
 
-/** Média do aluno nas colunas dadas, cada prova convertida para 0–10. */
+/**
+ * Média do aluno nas colunas dadas, cada prova convertida para 0–10.
+ *
+ * Mesma regra do Geduc: divide só pelas provas que o aluno FEZ — prova sem
+ * cartão não entra como zero (no Geduc, a média do bimestre divide só pelas
+ * notas lançadas). Diferença conhecida: aqui uma prova que vale 5 entra
+ * convertida para 10 (4 de 5 → 8); no Geduc entra o número que o professor
+ * lançou. Com provas valendo 10, as duas médias batem.
+ */
 export function mediaDoAluno(l: LinhaBoletim, colunas: ColunaBoletim[]): MediaAluno {
   let soma = 0;
   let feitas = 0;

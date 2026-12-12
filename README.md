@@ -100,6 +100,13 @@ data, e só dias com aula geram chamada.
    e troca só a coluna escolhida; depois relê para conferir. Aluno sem cartão,
    transferido ou fora do Geduc não vai. O "Fechamento Bimestral" (que leva a
    média ao boletim) continua sendo feito no Geduc.
+
+   **Como a nota do bimestre é composta no Geduc** (regras da escola):
+   4 notas por bimestre e disciplina (Nota 1…4, cada uma de 0 a 10); a média
+   do bimestre é a soma dividida **só pelas notas lançadas** (vazia não
+   conta); média para aprovação **7**. O que cada Nota representa é escolha
+   do professor. Juntar várias atividades numa mesma Nota e a recuperação o
+   professor faz **no próprio Geduc** — o SIEG não automatiza esses casos.
 7. **Análise** (aba própria, ao lado de Notas): destaque das questões em que a turma mais errou, distribuição das notas em 5 faixas, quantos
    ficaram abaixo da média da escola (**7**, constante `MEDIA_ESCOLA` em
    [relatorio.ts](src/lib/prova/relatorio.ts)), e a **análise por questão** —
@@ -113,7 +120,10 @@ data, e só dias com aula geram chamada.
    as provas lado a lado, por aluno, filtrando disciplina e bimestre (o
    bimestre vem da data da prova — mesma regra do envio ao Geduc). O aluno é
    o mesmo entre provas pelo id do Geduc; prova sem lista casa pelo nome. A
-   média do aluno é em 10 e conta só as provas que ele fez. As notas são
+   média do aluno é em 10 e conta só as provas que ele fez (mesma regra do
+   Geduc: divide só pelo que foi lançado). Prova que vale menos de 10 entra
+   convertida para 10, então a média só bate com a do Geduc quando as provas
+   valem 10. As notas são
    sempre recalculadas do gabarito atual. A busca no Supabase é paginada (o
    Supabase corta em 1000 linhas).
 

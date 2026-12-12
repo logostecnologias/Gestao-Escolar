@@ -3,7 +3,14 @@
  *
  * Como o Geduc organiza (mapeado em 30/11/2026, só leitura):
  *  - cada bimestre de cada disciplina tem sub-avaliações já criadas pela
- *    escola ("Nota 1" … "Nota 4"); pontos = soma, média = pontos ÷ nº de notas;
+ *    escola ("Nota 1" … "Nota 4"), cada uma de 0 a 10; pontos = soma;
+ *    média do bimestre = pontos ÷ nº de notas LANÇADAS (nota vazia não conta
+ *    — regra da escola, confirmada pelo Markus em 11/12/2026). Média para
+ *    aprovação: 7 (MEDIA_ESCOLA em src/lib/prova/relatorio.ts);
+ *  - o que cada Nota representa (prova, trabalho…) é escolha do professor.
+ *    Juntar várias atividades numa mesma Nota e a recuperação o professor
+ *    faz no próprio Geduc — o SIEG manda uma prova inteira para UMA Nota e
+ *    não automatiza esses dois casos (decisão do Markus);
  *  - `CarregaAluno` devolve uma grade: uma linha por aluno, um campo por
  *    sub-avaliação, com o nome `NOTA_<idAluno>_<idSubAvaliacao>_<situação>_<idRegistro>`.
  *    Situação 19 = transferido (campo vem somente leitura — vai no POST com o
