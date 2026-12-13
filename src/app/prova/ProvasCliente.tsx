@@ -250,14 +250,14 @@ export default function ProvasCliente() {
           </div>
 
           <div className="campo">
-            <label htmlFor="disc">Disciplina</label>
+            <label htmlFor="disc">Componente curricular</label>
             <select
               id="disc"
               value={disciplina}
               disabled={disc.length === 0}
               onChange={(e) => setDisciplina(e.target.value)}
             >
-              {disc.length === 0 && <option value="">Nenhuma disciplina nesta turma</option>}
+              {disc.length === 0 && <option value="">Nenhum componente curricular nesta turma</option>}
               {disc.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nome}
@@ -351,7 +351,7 @@ export default function ProvasCliente() {
 
           {semAula ? (
             <div className="alerta alerta-info">
-              Não achei aula dessa disciplina em {isoParaBR(dataIso)} para puxar a lista de alunos. Troque o dia
+              Não achei aula desse componente em {isoParaBR(dataIso)} para puxar a lista de alunos. Troque o dia
               (pode ser qualquer dia de aula da turma) ou siga sem lista — os cartões saem em branco e você escolhe o
               aluno na hora de corrigir.
               <button className="btn btn-fantasma" style={{ marginTop: 12 }} disabled={!!ocupado} onClick={() => criar(true)}>

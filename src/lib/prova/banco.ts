@@ -37,6 +37,8 @@ interface LinhaProva {
   origem_id?: string | null;
   /** coluna da migração das discursivas: pode não existir num banco antigo */
   valor_discursiva?: number | string | null;
+  /** coluna da migração de 13/12/2026 (nota ajustada): pode não existir */
+  notas_ajustadas?: Record<string, unknown> | null;
   criado_em: string;
 }
 
@@ -72,6 +74,7 @@ function paraProva(l: LinhaProva): Prova {
     alunos: l.alunos ?? [],
     assuntos: Array.from({ length: l.num_questoes }, (_, i) => l.assuntos?.[i] ?? ""),
     origemId: l.origem_id ?? null,
+    notasAjustadas: lerAjustes(l.notas_ajustadas),
     criadoEm: l.criado_em,
   };
 }
@@ -126,6 +129,71 @@ function validarAssuntos(a: unknown, n: number): string[] {
 /** Erro de coluna que ainda não existe (migração de 12/12/2026 não rodada). */
 function semMigracao(e: { code?: string; message?: string } | null): boolean {
   return e?.code === "42703" || e?.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(e?.message ?? "");
+}
+
+/** {"nº": nota} do banco → só números válidos. */
+function lerAjustes(j: Record<string, unknown> | null | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!j || typeof j !== "object") return out;
+  for (const [k, v] of Object.entries(j)) {
+    const n = Number(v);
+    if (/^\d+$/.test(k) && v !== null && v !== "" && Number.isFinite(n)) out[k] = n;
+  }
+  return out;
+}
+
+const AVISO_MIGRACAO_AJUSTE =
+  "O banco ainda não tem a coluna da nota ajustada. Rode o arquivo supabase/migracao-2026-12-13-ajuste.sql no SQL Editor do Supabase.";
+
+/**
+ * Notas ajustadas vindas da tela de envio: {"nº do aluno": nota}. Só alunos
+ * da lista da prova; de 0 até o maior entre 10 e o valor da prova (o limite
+ * exato do Geduc é conferido de novo na hora de gravar lá).
+ */
+export function validarAjustes(b: unknown, p: Prova): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (b === null || b === undefined) return out;
+  if (typeof b !== "object" || Array.isArray(b)) throw new ErroGeduc("Notas ajustadas inválidas.", "validacao");
+  const numeros = new Set(p.alunos.map((a) => String(a.numero)));
+  const teto = Math.max(10, p.valor);
+  for (const [k, v] of Object.entries(b as Record<string, unknown>)) {
+    if (v === null || v === undefined || v === "") continue;
+    if (!numeros.has(k)) throw new ErroGeduc("Nota ajustada de um aluno que não está na prova.", "validacao");
+    const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
+    if (!Number.isFinite(n) || n < 0 || n > teto) {
+      throw new ErroGeduc(`A nota ajustada vai de 0 a ${String(teto).replace(".", ",")}.`, "validacao");
+    }
+    out[k] = Math.round(n * 100) / 100;
+  }
+  return out;
+}
+
+/**
+ * Grava as notas ajustadas da prova (substitui as anteriores) e, se mudou, o
+ * componente curricular. Sem a migração: só reclama se houver ajuste a gravar.
+ */
+export async function salvarEnvio(
+  cpf: string,
+  p: Prova,
+  ajustes: Record<string, number>,
+  componente: { id: string; nome: string } | null,
+): Promise<void> {
+  const db = supabaseAdmin();
+  const mud: Record<string, unknown> = {};
+  const iguais = (a: Record<string, number>, b: Record<string, number>) =>
+    Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
+  if (!iguais(ajustes, p.notasAjustadas)) mud.notas_ajustadas = ajustes;
+  if (componente && componente.id !== p.idDisciplina) {
+    mud.id_disciplina = componente.id;
+    mud.nome_disciplina = componente.nome;
+  }
+  if (Object.keys(mud).length === 0) return;
+  mud.atualizado_em = new Date().toISOString();
+  const { error } = await db.from("provas").update(mud).eq("id", p.id).eq("cpf", cpf);
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO_AJUSTE, "desconhecido");
+    falha(error);
+  }
 }
 
 const AVISO_MIGRACAO_DISCURSIVA =

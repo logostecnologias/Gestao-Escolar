@@ -537,7 +537,11 @@ export default function ProvaDetalhe() {
     [respostas, gab, valorNum, valorDisc],
   );
   /** alunos corrigidos que ainda estão sem a nota das discursivas */
-  const semDiscursiva = valorDisc > 0 ? respostas.filter((r) => r.discursiva == null).length : 0;
+  // (quem tem nota ajustada já tem a nota final: não conta)
+  const semDiscursiva =
+    valorDisc > 0
+      ? respostas.filter((r) => r.discursiva == null && prova?.notasAjustadas?.[String(r.numero)] === undefined).length
+      : 0;
   const estatisticas = useMemo(() => (prova ? resumirNotas(notasDaTurma, valorNum) : null), [prova, notasDaTurma, valorNum]);
   /** nº do cartão → nome (lista da prova + avulsos) */
   const nomes = useMemo(() => {
@@ -559,7 +563,12 @@ export default function ProvaDetalhe() {
 
   async function copiarNotas() {
     if (!prova) return;
-    const linhas = [valorDisc > 0 ? "Nº\tAluno\tAcertos\tObjetivas\tDiscursivas\tNota" : "Nº\tAluno\tAcertos\tNota"];
+    const ajustes = prova.notasAjustadas ?? {};
+    const comAjuste = Object.keys(ajustes).length > 0;
+    const linhas = [
+      (valorDisc > 0 ? "Nº\tAluno\tAcertos\tObjetivas\tDiscursivas\tNota" : "Nº\tAluno\tAcertos\tNota") +
+        (comAjuste ? "\tNota ajustada" : ""),
+    ];
     const lista = prova.alunos.length
       ? prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome }))
       : respostas.map((r) => ({ numero: r.numero, nome: r.nome }));
@@ -567,13 +576,15 @@ export default function ProvaDetalhe() {
       const r = porNumero.get(a.numero);
       const c = r ? corrigirAluno(r) : null;
       const n = a.numero < 1000 ? a.numero : "";
+      const aj = ajustes[String(a.numero)];
+      const fim = comAjuste ? `\t${aj !== undefined ? formatarNota(aj) : ""}` : "";
       if (valorDisc > 0) {
         const disc = c ? (c.discursiva === null ? "pendente" : formatarNota(c.discursiva)) : "";
         linhas.push(
-          `${n}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.notaObjetiva) : ""}\t${disc}\t${c ? formatarNota(c.nota) : ""}`,
+          `${n}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.notaObjetiva) : ""}\t${disc}\t${c ? formatarNota(c.nota) : ""}${fim}`,
         );
       } else {
-        linhas.push(`${n}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.nota) : ""}`);
+        linhas.push(`${n}\t${a.nome}\t${c ? c.acertos : ""}\t${c ? formatarNota(c.nota) : ""}${fim}`);
       }
     }
     try {
@@ -948,6 +959,23 @@ export default function ProvaDetalhe() {
                 valorProva={prova.valor}
                 gabaritoCompleto={gabCompleto}
                 onFechar={() => setEnviarGeduc(false)}
+                onEnviou={() => {
+                  // ajustes e componente ficaram na prova: atualiza só esses campos
+                  pedir<{ prova: Prova }>(`/api/provas/${prova.id}`)
+                    .then((d) =>
+                      setProva((p) =>
+                        p
+                          ? {
+                              ...p,
+                              notasAjustadas: d.prova.notasAjustadas,
+                              idDisciplina: d.prova.idDisciplina,
+                              nomeDisciplina: d.prova.nomeDisciplina,
+                            }
+                          : p,
+                      ),
+                    )
+                    .catch(() => {});
+                }}
                 onSemSessao={(e) => {
                   if (e instanceof SemSessao) router.replace("/");
                 }}
@@ -992,6 +1020,7 @@ export default function ProvaDetalhe() {
                     const r = porNumero.get(a.numero);
                     const c = r ? corrigirAluno(r) : null;
                     const abertoAqui = aberto === a.numero && r;
+                    const ajuste = prova.notasAjustadas?.[String(a.numero)];
                     return (
                       <div className="linha-nota" key={a.numero} data-aberto={abertoAqui || undefined}>
                         <button
@@ -1005,7 +1034,27 @@ export default function ProvaDetalhe() {
                         >
                           <span className="ordem">{a.numero < 1000 ? a.numero : "•"}</span>
                           <span className="nome">{a.nome}</span>
-                          {c ? (
+                          {ajuste !== undefined ? (
+                            <>
+                              {c && (
+                                <span className="acertos">
+                                  {c.acertos}/{c.validas}
+                                </span>
+                              )}
+                              <span
+                                className="nota"
+                                data-ajustada
+                                title={`Nota ajustada por você ao enviar ao Geduc (na prova: ${
+                                  c ? (c.discursivaPendente ? "sem a discursiva" : formatarNota(c.nota)) : "sem cartão"
+                                })`}
+                              >
+                                {formatarNota(ajuste)}
+                                <small className="nota-ajustada">
+                                  ajustada · prova {c ? (c.discursivaPendente ? "s/ disc." : formatarNota(c.nota)) : "s/ cartão"}
+                                </small>
+                              </span>
+                            </>
+                          ) : c ? (
                             <>
                               <span className="acertos">
                                 {c.acertos}/{c.validas}

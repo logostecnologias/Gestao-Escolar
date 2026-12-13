@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const { idTurma, idDisciplina, dtInicio, dtFim, bimestres } = await req.json();
 
     if (!/^\d+$/.test(String(idTurma ?? "")) || !String(idDisciplina ?? "")) {
-      throw new ErroGeduc("Selecione turma e disciplina.", "validacao");
+      throw new ErroGeduc("Selecione turma e componente curricular.", "validacao");
     }
     if (!DATA.test(String(dtInicio ?? "")) || !DATA.test(String(dtFim ?? ""))) {
       throw new ErroGeduc("Datas inválidas (use dd/mm/aaaa, na mesma semana).", "validacao");

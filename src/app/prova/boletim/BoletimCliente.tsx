@@ -79,7 +79,7 @@ export default function BoletimCliente() {
   /** Disciplinas que têm prova, na ordem em que aparecem. */
   const disciplinas = useMemo(() => {
     const m = new Map<string, string>();
-    for (const c of dados?.colunas ?? []) if (!m.has(c.idDisciplina)) m.set(c.idDisciplina, c.nomeDisciplina || "Sem disciplina");
+    for (const c of dados?.colunas ?? []) if (!m.has(c.idDisciplina)) m.set(c.idDisciplina, c.nomeDisciplina || "Sem componente");
     return [...m].map(([id, nome]) => ({ id, nome }));
   }, [dados]);
 
@@ -125,7 +125,11 @@ export default function BoletimCliente() {
           l.nome,
           ...colunas.map((c) => {
             const v = l.celulas[c.id];
-            if (typeof v === "number") return l.parciais?.[c.id] ? `${formatarNota(v)} (sem discursiva)` : v;
+            if (typeof v === "number") {
+              if (l.parciais?.[c.id]) return `${formatarNota(v)} (sem discursiva)`;
+              if (l.ajustadas?.[c.id]) return `${formatarNota(v)} (ajustada)`;
+              return v;
+            }
             return v === "falta" ? "sem cartão" : "";
           }),
           m.media,
@@ -196,7 +200,7 @@ export default function BoletimCliente() {
           <>
             {disciplinas.length > 1 && (
               <div className="campo">
-                <label>Disciplina</label>
+                <label>Componente curricular</label>
                 <div className="segmentos segmentos-solto">
                   {disciplinas.map((d) => (
                     <button
@@ -299,7 +303,13 @@ export default function BoletimCliente() {
                               {l.nome}
                             </th>
                             {colunas.map((c) => (
-                              <CelulaNota key={c.id} v={l.celulas[c.id]} valor={c.valor} parcial={!!l.parciais?.[c.id]} />
+                              <CelulaNota
+                                key={c.id}
+                                v={l.celulas[c.id]}
+                                valor={c.valor}
+                                parcial={!!l.parciais?.[c.id]}
+                                ajustada={!!l.ajustadas?.[c.id]}
+                              />
                             ))}
                             <td className="b-media" data-baixa={(m.media !== null && abaixoDaMedia(m.media, 10)) || undefined}>
                               {m.media === null ? "—" : formatarNota(m.media)}
@@ -340,6 +350,12 @@ export default function BoletimCliente() {
                       <b>*</b> falta lançar a nota das discursivas (mostra só as objetivas)
                     </li>
                   )}
+                  {linhas.some((l) => l.ajustadas && Object.keys(l.ajustadas).length > 0) && (
+                    <li>
+                      <b className="b-ajustada-leg">7,0</b> nota ajustada por você ao enviar ao Geduc (ponto extra, segunda
+                      chamada…)
+                    </li>
+                  )}
                   <li>Em vermelho: abaixo da média ({formatarNota(MEDIA_ESCOLA)} em 10)</li>
                   <li>
                     A média de cada aluno conta só as provas que ele fez; o “1/2” embaixo dela mostra quantas fez. O
@@ -355,8 +371,25 @@ export default function BoletimCliente() {
   );
 }
 
-function CelulaNota({ v, valor, parcial }: { v: Celula | undefined; valor: number; parcial?: boolean }) {
+function CelulaNota({
+  v,
+  valor,
+  parcial,
+  ajustada,
+}: {
+  v: Celula | undefined;
+  valor: number;
+  parcial?: boolean;
+  ajustada?: boolean;
+}) {
   if (typeof v === "number") {
+    if (ajustada) {
+      return (
+        <td className="b-ajustada" data-baixa={abaixoDaMedia(Math.min(v, valor), valor) || undefined} title="Nota ajustada por você ao enviar ao Geduc">
+          {formatarNota(v)}
+        </td>
+      );
+    }
     if (parcial) {
       return (
         <td className="b-parcial" title="Falta lançar a nota das discursivas">

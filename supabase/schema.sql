@@ -122,3 +122,8 @@ create table if not exists public.anotacoes (
 create index if not exists anotacoes_dono_turma on public.anotacoes (cpf, id_turma, data desc);
 alter table public.anotacoes enable row level security;
 grant select, insert, update, delete on public.anotacoes to service_role;
+
+-- Nota ajustada pelo professor ao enviar ao Geduc (migração 13/12/2026):
+-- {"<nº do aluno na prova>": nota final}. Substitui a nota do cartão no
+-- Geduc e no boletim; {} = nenhum ajuste.
+alter table public.provas add column if not exists notas_ajustadas jsonb not null default '{}'::jsonb;

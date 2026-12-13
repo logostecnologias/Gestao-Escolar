@@ -31,6 +31,12 @@ export interface Prova {
   assuntos: string[];
   /** Prova da qual esta foi copiada (para comparar turmas), ou null. */
   origemId: string | null;
+  /**
+   * Nota ajustada pelo professor ao enviar ao Geduc (ponto extra, segunda
+   * chamada…): nº do aluno → NOTA FINAL. Vale no Geduc e no boletim no lugar
+   * da nota do cartão. Vazio = nenhum ajuste.
+   */
+  notasAjustadas: Record<string, number>;
   criadoEm: string;
 }
 

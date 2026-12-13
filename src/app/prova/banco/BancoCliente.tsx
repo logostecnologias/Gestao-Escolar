@@ -186,8 +186,8 @@ export default function BancoCliente() {
                 ))}
               </div>
               {disciplinas.length > 1 && (
-                <select aria-label="Disciplina" value={disciplina} onChange={(e) => setDisciplina(e.target.value)}>
-                  <option value="">Todas as disciplinas</option>
+                <select aria-label="Componente curricular" value={disciplina} onChange={(e) => setDisciplina(e.target.value)}>
+                  <option value="">Todos os componentes</option>
                   {disciplinas.map((d) => (
                     <option key={d} value={d}>
                       {d}

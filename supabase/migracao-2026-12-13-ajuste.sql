@@ -1,0 +1,12 @@
+-- ============================================================
+-- MIGRAÇÃO 13/12/2026 — NOTA AJUSTADA pelo professor
+-- Rode este arquivo UMA vez no SQL Editor do Supabase (pode repetir sem
+-- problema: é "if not exists"). O schema.sql já traz o mesmo bloco.
+--
+-- Na hora de enviar ao Geduc o professor pode trocar a nota de um aluno
+-- (ponto extra, trabalho, segunda chamada…). A nota ajustada é a NOTA FINAL
+-- daquela prova para o aluno: vai ao Geduc e ao boletim no lugar da nota do
+-- cartão. Fica guardada para um reenvio não apagar o ajuste.
+-- Formato: {"<nº do aluno na prova>": nota}. {} = nenhum ajuste.
+-- ============================================================
+alter table public.provas add column if not exists notas_ajustadas jsonb not null default '{}'::jsonb;

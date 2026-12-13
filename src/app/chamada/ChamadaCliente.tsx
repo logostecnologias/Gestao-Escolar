@@ -284,7 +284,7 @@ export default function ChamadaCliente() {
       }
       const lista: AlunoDia[] = d.alunos;
       if (lista.length === 0) {
-        setErro("Não há aula dessa disciplina nesse dia. Escolha outra data.");
+        setErro("Não há aula desse componente nesse dia. Escolha outra data.");
         setFase("config");
         return;
       }
@@ -470,19 +470,19 @@ export default function ChamadaCliente() {
         <Topo trilha={trilha} />
         <div className="conteudo conteudo-estreito">
         <h1 className="secao-titulo">Nova chamada</h1>
-        <p className="secao-sub">Confira a disciplina e o dia da aula.</p>
+        <p className="secao-sub">Confira o componente curricular e o dia da aula.</p>
 
         {erro && <div className="alerta alerta-erro">{erro}</div>}
 
         <div className="campo">
-          <label htmlFor="disciplina">Disciplina</label>
+          <label htmlFor="disciplina">Componente curricular</label>
           <select
             id="disciplina"
             value={disciplina}
             disabled={disc.length === 0}
             onChange={(e) => setDisciplina(e.target.value)}
           >
-            {disc.length === 0 && <option value="">Nenhuma disciplina nesta turma</option>}
+            {disc.length === 0 && <option value="">Nenhum componente curricular nesta turma</option>}
             {disc.map((d: Disciplina) => (
               <option key={d.id} value={d.id}>
                 {d.nome}
@@ -519,7 +519,7 @@ export default function ChamadaCliente() {
                   <li key={c.id} data-status={c.status}>
                     <span className="h-data">{dataCurta(c.dataAula)}</span>
                     <span className="h-meio">
-                      <b>{c.nomeDisciplina || "Disciplina"}</b>
+                      <b>{c.nomeDisciplina || "Componente"}</b>
                       <small>
                         {p} presentes · {f} {f === 1 ? "falta" : "faltas"}
                       </small>

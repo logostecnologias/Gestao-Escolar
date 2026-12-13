@@ -3,10 +3,16 @@
 /**
  * ENVIAR AO GEDUC — lança as notas da prova na tela "Registrar Notas".
  *
- * O professor escolhe o bimestre e em qual das notas (Nota 1…4) a prova
- * entra, confere aluno por aluno (nota do SIEG × o que já está no Geduc) e
- * envia. O servidor recalcula as notas, recarrega a grade do Geduc na hora,
- * troca só a coluna escolhida e confere relendo.
+ * O professor escolhe o componente curricular (vem o da prova), o bimestre e
+ * em qual das notas (Nota 1…4) a prova entra, confere aluno por aluno (nota do
+ * SIEG × o que já está no Geduc) e envia. O servidor recalcula as notas,
+ * recarrega a grade do Geduc na hora, troca só a coluna escolhida e confere
+ * relendo.
+ *
+ * NOTA AJUSTADA: tocando na nota, o professor digita a nota final do aluno
+ * (ponto extra, segunda chamada de quem faltou, discursiva que ele não lançou
+ * no SIEG). Ela vai ao Geduc no lugar da do cartão e fica guardada na prova
+ * (vale também no boletim; um reenvio não apaga o ajuste).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pedir } from "@/lib/prova/http";
@@ -16,14 +22,20 @@ interface Linha {
   numero: number;
   nome: string;
   idAluno: string;
-  nota: number | null;
+  /** nota do cartão (null: sem cartão ou falta a discursiva) */
+  notaProva: number | null;
+  temCartao: boolean;
   /** corrigido, mas falta a nota das discursivas: não vai nota parcial ao Geduc */
   faltaDiscursiva?: boolean;
+  /** nota final digitada pelo professor (guardada na prova) */
+  ajuste: number | null;
   geduc: string[] | null;
   transferido: boolean;
 }
 
 interface Dados {
+  componentes: { id: string; nome: string }[];
+  componente: string;
   bimestres: { id: string; nome: string }[];
   bimestre: string;
   colunas: { id: string; nome: string }[];
@@ -45,6 +57,13 @@ function notaGeduc(v: string | undefined): string {
   return Number.isFinite(n) ? formatarNota(n) : v;
 }
 
+/** "7,5" / "7.5" → 7.5; vazio → null; inválido → NaN. */
+function lerNota(t: string): number | null {
+  const v = t.trim().replace(",", ".");
+  if (!v) return null;
+  return /^\d{1,3}(\.\d{0,2})?$/.test(v) ? Number(v) : NaN;
+}
+
 function bimCurto(nome: string): string {
   return nome.replace(/\s*BIMESTRE/i, "º bim.").replace("ºº", "º");
 }
@@ -55,17 +74,26 @@ export function EnviarGeduc({
   gabaritoCompleto,
   onFechar,
   onSemSessao,
+  onEnviou,
 }: {
   provaId: string;
   valorProva: number;
   gabaritoCompleto: boolean;
   onFechar: () => void;
   onSemSessao: (e: unknown) => void;
+  /** depois de enviar: os ajustes e o componente mudaram na prova */
+  onEnviou?: () => void;
 }) {
   const [dados, setDados] = useState<Dados | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [coluna, setColuna] = useState(0);
   const [fora, setFora] = useState<Set<string>>(new Set());
+  /** nº do aluno → nota final ajustada (o que vai ser gravado no envio) */
+  const [ajustes, setAjustes] = useState<Record<string, number>>({});
+  const [ajustesSalvos, setAjustesSalvos] = useState<Record<string, number>>({});
+  const [editando, setEditando] = useState<number | null>(null);
+  const [textoNota, setTextoNota] = useState("");
+  const [erroNota, setErroNota] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [erro, setErro] = useState("");
@@ -74,17 +102,27 @@ export function EnviarGeduc({
   semSessaoRef.current = onSemSessao;
 
   const carregar = useCallback(
-    async (bimestre?: string) => {
+    async (alvo: { bimestre?: string; componente?: string } = {}, reiniciarAjustes = false) => {
       setCarregando(true);
       setErro("");
       setResultado(null);
+      setEditando(null);
       try {
-        const d = await pedir<Dados>(`/api/provas/${provaId}/geduc${bimestre ? `?bimestre=${bimestre}` : ""}`);
+        const q = new URLSearchParams();
+        if (alvo.bimestre) q.set("bimestre", alvo.bimestre);
+        if (alvo.componente) q.set("componente", alvo.componente);
+        const d = await pedir<Dados>(`/api/provas/${provaId}/geduc${q.toString() ? `?${q}` : ""}`);
         setDados(d);
         // coluna sugerida: a primeira ainda vazia na turma
         const vazia = d.preenchidas.findIndex((n) => n === 0);
         setColuna(vazia >= 0 ? vazia : 0);
         setFora(new Set());
+        if (reiniciarAjustes) {
+          const a: Record<string, number> = {};
+          for (const l of d.linhas) if (l.ajuste !== null) a[String(l.numero)] = l.ajuste;
+          setAjustes(a);
+          setAjustesSalvos(a);
+        }
       } catch (e) {
         semSessaoRef.current(e);
         setErro(e instanceof Error ? e.message : "Não consegui abrir as notas no Geduc.");
@@ -96,15 +134,30 @@ export function EnviarGeduc({
   );
 
   useEffect(() => {
-    carregar();
+    carregar({}, true);
   }, [carregar]);
 
-  // fecha com Esc
+  const ajustesMudaram = useMemo(() => {
+    const a = Object.entries(ajustes);
+    return a.length !== Object.keys(ajustesSalvos).length || a.some(([k, v]) => ajustesSalvos[k] !== v);
+  }, [ajustes, ajustesSalvos]);
+
+  const fechar = useCallback(() => {
+    if (enviando) return;
+    if (ajustesMudaram && !window.confirm("As notas que você ajustou só ficam guardadas quando você envia. Fechar e descartar?")) return;
+    onFechar();
+  }, [enviando, ajustesMudaram, onFechar]);
+
+  // fecha com Esc (se estiver digitando uma nota, Esc só cancela a edição)
   useEffect(() => {
-    const f = (e: KeyboardEvent) => e.key === "Escape" && !enviando && onFechar();
+    const f = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (editando !== null) setEditando(null);
+      else fechar();
+    };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
-  }, [enviando, onFechar]);
+  }, [editando, fechar]);
 
   const passaDoMaximo = !!dados && valorProva > dados.notaMaxima;
 
@@ -113,23 +166,70 @@ export function EnviarGeduc({
     if (!dados) return [];
     return dados.linhas.map((l) => {
       const atual = l.geduc?.[coluna] ?? "";
+      const ajuste = ajustes[String(l.numero)];
+      const ajustada = ajuste !== undefined;
+      const nota = ajustada ? ajuste : l.notaProva;
+      // fora do Geduc ou transferido: nem dá para ajustar
+      const editavel = !!l.idAluno && !!l.geduc && !l.transferido;
       let motivo = "";
-      if (l.faltaDiscursiva) motivo = "falta a discursiva";
-      else if (l.nota === null) motivo = "sem cartão";
-      else if (!l.idAluno || !l.geduc) motivo = "não está no Geduc";
+      if (!l.idAluno || !l.geduc) motivo = "não está no Geduc";
       else if (l.transferido) motivo = "transferido";
+      else if (nota === null) motivo = l.faltaDiscursiva ? "falta a discursiva" : "sem cartão";
       const pode = !motivo;
       const vai = pode && !fora.has(l.idAluno);
-      const igual = pode && atual !== "" && Math.abs(Number(atual) - (l.nota ?? -1)) < 0.001;
+      const igual = pode && atual !== "" && Math.abs(Number(atual) - (nota ?? -1)) < 0.001;
       const substitui = vai && atual !== "" && !igual;
-      return { l, atual, motivo, pode, vai, igual, substitui };
+      // o que a nota da prova era, para mostrar ao lado da ajustada
+      const daProva = l.notaProva !== null ? formatarNota(l.notaProva) : l.faltaDiscursiva ? "sem discursiva" : "sem cartão";
+      return { l, atual, nota, ajustada, daProva, editavel, motivo, pode, vai, igual, substitui };
     });
-  }, [dados, coluna, fora]);
+  }, [dados, coluna, fora, ajustes]);
 
   const vao = situacoes.filter((s) => s.vai);
   const substituem = vao.filter((s) => s.substitui).length;
   const nomeColuna = dados?.colunas[coluna]?.nome ?? "";
   const nomeBim = dados ? bimCurto(dados.bimestres.find((b) => b.id === dados.bimestre)?.nome ?? "") : "";
+  const nAjustadas = situacoes.filter((s) => s.ajustada).length;
+
+  function abrirEdicao(numero: number, nota: number | null) {
+    setEditando(numero);
+    setTextoNota(nota === null ? "" : formatarNota(nota));
+    setErroNota("");
+  }
+
+  /** Confirma a nota digitada: igual à da prova (ou vazia) desfaz o ajuste. */
+  function confirmarNota(l: Linha) {
+    if (!dados) return;
+    const n = lerNota(textoNota);
+    if (n !== null && (!Number.isFinite(n) || n < 0 || n > dados.notaMaxima)) {
+      setErroNota(`Digite uma nota de 0 a ${formatarNota(dados.notaMaxima)}.`);
+      return;
+    }
+    const k = String(l.numero);
+    setAjustes((a) => {
+      const b = { ...a };
+      if (n === null || (l.notaProva !== null && Math.abs(n - l.notaProva) < 0.001)) delete b[k];
+      else b[k] = Math.round(n * 100) / 100;
+      return b;
+    });
+    // quem ganhou nota agora entra marcado
+    if (n !== null) setFora((f) => {
+      if (!f.has(l.idAluno)) return f;
+      const g = new Set(f);
+      g.delete(l.idAluno);
+      return g;
+    });
+    setEditando(null);
+  }
+
+  function voltarNotaProva(l: Linha) {
+    setAjustes((a) => {
+      const b = { ...a };
+      delete b[String(l.numero)];
+      return b;
+    });
+    setEditando(null);
+  }
 
   async function enviar() {
     if (!dados || vao.length === 0) return;
@@ -145,14 +245,19 @@ export function EnviarGeduc({
     setErro("");
     try {
       const r = await pedir<Resultado & { ok: boolean }>(`/api/provas/${provaId}/geduc`, "POST", {
+        componente: dados.componente,
         bimestre: dados.bimestre,
         coluna,
         alunos: vao.map((s) => s.l.idAluno),
+        ajustes,
       });
-      setResultado(r);
-      // relê para mostrar o que ficou no Geduc
-      const d = await pedir<Dados>(`/api/provas/${provaId}/geduc?bimestre=${dados.bimestre}`);
+      // os ajustes ficaram guardados na prova
+      setAjustesSalvos(ajustes);
+      onEnviou?.();
+      // relê para mostrar o que ficou no Geduc (sem perder a coluna escolhida)
+      const d = await pedir<Dados>(`/api/provas/${provaId}/geduc?bimestre=${dados.bimestre}&componente=${dados.componente}`);
       setDados(d);
+      setResultado(r);
     } catch (e) {
       semSessaoRef.current(e);
       setErro(e instanceof Error ? e.message : "Não consegui enviar ao Geduc.");
@@ -162,7 +267,7 @@ export function EnviarGeduc({
   }
 
   return (
-    <div className="painel-leitura" role="dialog" aria-label="Enviar notas ao Geduc" onClick={(e) => e.target === e.currentTarget && !enviando && onFechar()}>
+    <div className="painel-leitura" role="dialog" aria-label="Enviar notas ao Geduc" onClick={(e) => e.target === e.currentTarget && fechar()}>
       <div className="painel-dentro painel-geduc">
         <div className="painel-cabeca">
           <div className="painel-aluno">
@@ -173,7 +278,7 @@ export function EnviarGeduc({
               Vai para Registrar Notas. Depois, faça o Fechamento Bimestral no Geduc para sair no boletim.
             </p>
           </div>
-          <button className="link-acao" onClick={onFechar} disabled={enviando}>
+          <button className="link-acao" onClick={fechar} disabled={enviando}>
             Fechar
           </button>
         </div>
@@ -189,6 +294,25 @@ export function EnviarGeduc({
         ) : dados ? (
           <>
             <div className="campo">
+              <label htmlFor="g-componente">Componente curricular</label>
+              <select
+                id="g-componente"
+                value={dados.componente}
+                disabled={carregando || enviando || dados.componentes.length < 2}
+                onChange={(e) => carregar({ bimestre: dados.bimestre, componente: e.target.value })}
+              >
+                {!dados.componentes.some((c) => c.id === dados.componente) && (
+                  <option value={dados.componente}>Componente da prova</option>
+                )}
+                {dados.componentes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="campo">
               <label>Bimestre</label>
               <div className="segmentos">
                 {dados.bimestres.map((b) => (
@@ -198,7 +322,7 @@ export function EnviarGeduc({
                     data-ativo={dados.bimestre === b.id || undefined}
                     aria-pressed={dados.bimestre === b.id}
                     disabled={carregando || enviando}
-                    onClick={() => carregar(b.id)}
+                    onClick={() => carregar({ bimestre: b.id, componente: dados.componente })}
                   >
                     {bimCurto(b.nome)}
                   </button>
@@ -249,9 +373,14 @@ export function EnviarGeduc({
               </div>
             )}
 
+            <p className="dica-campo g-dica">
+              Toque na nota para mudar (ponto extra, segunda chamada). A nota que você digitar é a nota final: vai ao
+              Geduc e ao boletim do SIEG e fica guardada quando você enviar.
+            </p>
+
             <ul className="lista-geduc" aria-busy={carregando}>
               {situacoes.map((s) => (
-                <li key={s.l.numero} data-fora={!s.vai || undefined}>
+                <li key={s.l.numero} data-fora={!s.vai || undefined} data-editando={editando === s.l.numero || undefined}>
                   <label>
                     <input
                       type="checkbox"
@@ -268,17 +397,72 @@ export function EnviarGeduc({
                     />
                     <span className="g-nome">{s.l.nome}</span>
                   </label>
-                  <span className="g-notas">
-                    {s.motivo ? (
-                      <span className="g-motivo">{s.motivo}</span>
-                    ) : (
-                      <>
-                        {s.atual !== "" && !s.igual && <s className="g-antes">{notaGeduc(s.atual)}</s>}
-                        <b className="g-nova">{formatarNota(s.l.nota ?? 0)}</b>
-                        {s.igual && <span className="g-motivo">já está</span>}
-                      </>
-                    )}
-                  </span>
+                  {editando === s.l.numero ? (
+                    <form
+                      className="g-editar"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        confirmarNota(s.l);
+                      }}
+                    >
+                      <input
+                        className="g-campo-nota"
+                        type="text"
+                        inputMode="decimal"
+                        autoFocus
+                        aria-label={`Nota final de ${s.l.nome}`}
+                        value={textoNota}
+                        onChange={(e) => {
+                          setTextoNota(e.target.value);
+                          setErroNota("");
+                        }}
+                      />
+                      <button type="submit" className="btn btn-auto g-ok">
+                        OK
+                      </button>
+                      <span className="g-editar-pe">
+                        {erroNota ? (
+                          <span className="g-erro-nota" role="alert">
+                            {erroNota}
+                          </span>
+                        ) : (
+                          <span>Prova: {s.daProva}</span>
+                        )}
+                        {s.ajustada && (
+                          <button type="button" className="link-acao" onClick={() => voltarNotaProva(s.l)}>
+                            Voltar à da prova
+                          </button>
+                        )}
+                        <button type="button" className="link-acao" onClick={() => setEditando(null)}>
+                          Cancelar
+                        </button>
+                      </span>
+                    </form>
+                  ) : (
+                    <span className="g-notas">
+                      {s.motivo && <span className="g-motivo">{s.motivo}</span>}
+                      {!s.motivo && s.atual !== "" && !s.igual && <s className="g-antes">{notaGeduc(s.atual)}</s>}
+                      {s.editavel ? (
+                        <button
+                          type="button"
+                          className="g-nova g-botao-nota"
+                          data-ajustada={s.ajustada || undefined}
+                          data-vazia={s.nota === null || undefined}
+                          disabled={enviando || carregando}
+                          aria-label={
+                            s.nota === null
+                              ? `Dar nota a ${s.l.nome}`
+                              : `Mudar a nota de ${s.l.nome} (${formatarNota(s.nota)}${s.ajustada ? ", ajustada" : ""})`
+                          }
+                          onClick={() => abrirEdicao(s.l.numero, s.nota)}
+                        >
+                          {s.nota === null ? "dar nota" : formatarNota(s.nota)}
+                          {s.ajustada && <small>ajustada · prova {s.daProva}</small>}
+                        </button>
+                      ) : null}
+                      {!s.motivo && s.igual && <span className="g-motivo">já está</span>}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -286,7 +470,7 @@ export function EnviarGeduc({
             <div className="painel-acoes" style={{ gridTemplateColumns: "1fr" }}>
               <button
                 className="btn"
-                disabled={enviando || carregando || !gabaritoCompleto || passaDoMaximo || vao.length === 0}
+                disabled={enviando || carregando || editando !== null || !gabaritoCompleto || passaDoMaximo || vao.length === 0}
                 onClick={enviar}
               >
                 {enviando
@@ -295,6 +479,12 @@ export function EnviarGeduc({
                     ? "Nenhuma nota para enviar"
                     : `Enviar ${vao.length} ${vao.length === 1 ? "nota" : "notas"} → ${nomeColuna} · ${nomeBim}`}
               </button>
+              {nAjustadas > 0 && (
+                <p className="dica-campo" style={{ margin: 0, textAlign: "center" }}>
+                  {nAjustadas} {nAjustadas === 1 ? "nota ajustada" : "notas ajustadas"} por você
+                  {ajustesMudaram ? " — ficam guardadas ao enviar" : ""}.
+                </p>
+              )}
             </div>
           </>
         ) : null}

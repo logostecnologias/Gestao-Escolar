@@ -242,6 +242,8 @@ export interface ProvaBoletim {
   valorDiscursiva?: number;
   gabarito: string[];
   alunos: AlunoProva[];
+  /** nº do aluno → nota final ajustada pelo professor (vale no lugar da do cartão) */
+  notasAjustadas?: Record<string, number>;
 }
 
 export interface ColunaBoletim {
@@ -274,6 +276,8 @@ export interface LinhaBoletim {
    * discursivas (a célula mostra só as objetivas). Ausente = completa.
    */
   parciais?: Record<string, true>;
+  /** provaId → true quando a nota foi ajustada pelo professor (ponto extra…) */
+  ajustadas?: Record<string, true>;
 }
 
 export interface Boletim {
@@ -339,6 +343,15 @@ export function montarBoletim(provas: ProvaBoletim[], respostas: Map<string, Res
       daLista.add(a.numero);
       const l = linha(a.idAluno, a.nome);
       const r = porNumero.get(a.numero);
+      // nota ajustada pelo professor: é a nota final, com ou sem cartão
+      const ajuste = p.notasAjustadas?.[String(a.numero)];
+      if (ajuste !== undefined) {
+        l.celulas[p.id] = ajuste;
+        (l.ajustadas ??= {})[p.id] = true;
+        if (l.parciais) delete l.parciais[p.id];
+        continue;
+      }
+      if (l.ajustadas?.[p.id]) continue; // o mesmo aluno duas vezes: o ajuste manda
       if (!r) {
         l.celulas[p.id] = melhor(l.celulas[p.id], "falta");
         continue;
@@ -416,7 +429,8 @@ export function mediaDoAluno(l: LinhaBoletim, colunas: ColunaBoletim[]): MediaAl
   for (const c of colunas) {
     const v = l.celulas[c.id];
     if (typeof v === "number" && c.valor > 0) {
-      soma += (v / c.valor) * 10;
+      // nota ajustada pode passar do valor da prova (ponto extra): no máximo 10
+      soma += Math.min(10, (v / c.valor) * 10);
       feitas++;
     } else if (v === "falta") faltas++;
   }
@@ -467,7 +481,7 @@ export function nomeArquivo(base: string): string {
 
 /** Linhas da planilha de uma prova: aluno, acertos, nota e a resposta de cada questão. */
 export function planilhaDaProva(
-  prova: { alunos: AlunoProva[]; numQuestoes: number; valorDiscursiva?: number },
+  prova: { alunos: AlunoProva[]; numQuestoes: number; valorDiscursiva?: number; notasAjustadas?: Record<string, number> },
   gabarito: string[],
   valor: number,
   respostas: RespostaAluno[],
@@ -481,12 +495,26 @@ export function planilhaDaProva(
   const vd = prova.valorDiscursiva ?? 0;
   // com discursivas: colunas Objetivas e Discursivas antes da nota final
   const extraCab = vd > 0 ? ["Objetivas", "Discursivas"] : [];
-  const cab = ["Nº", "Aluno", "Acertos", ...extraCab, "Nota", ...qs];
+  // nota ajustada pelo professor (ao enviar ao Geduc): coluna só se houver alguma
+  const ajustes = prova.notasAjustadas ?? {};
+  const ajCab = Object.keys(ajustes).length > 0 ? ["Nota ajustada"] : [];
+  const aj = (n: number) => (ajCab.length ? [ajustes[String(n)] ?? ""] : []);
+  const cab = ["Nº", "Aluno", "Acertos", ...extraCab, "Nota", ...ajCab, ...qs];
   const extraGab = vd > 0 ? [formatarNota(valor - vd), formatarNota(vd)] : [];
-  const gab = ["", "GABARITO", "", ...extraGab, formatarNota(valor), ...qs.map((_, i) => rotuloResposta(gabarito[i], true))];
+  const gab = [
+    "",
+    "GABARITO",
+    "",
+    ...extraGab,
+    formatarNota(valor),
+    ...ajCab.map(() => ""),
+    ...qs.map((_, i) => rotuloResposta(gabarito[i], true)),
+  ];
   const linhas = lista.map((a) => {
     const r = porNumero.get(a.numero);
-    if (!r) return [a.numero < 1000 ? a.numero : "", a.nome, "", ...extraCab.map(() => ""), "sem cartão", ...qs.map(() => "")];
+    if (!r) {
+      return [a.numero < 1000 ? a.numero : "", a.nome, "", ...extraCab.map(() => ""), "sem cartão", ...aj(a.numero), ...qs.map(() => "")];
+    }
     const c = corrigir(gabarito, r.respostas ?? [], valor, vd, r.discursiva ?? null);
     const extra = vd > 0 ? [c.notaObjetiva, c.discursiva ?? "pendente"] : [];
     return [
@@ -495,6 +523,7 @@ export function planilhaDaProva(
       c.acertos,
       ...extra,
       c.nota,
+      ...aj(a.numero),
       ...qs.map((_, i) => rotuloResposta(r.respostas?.[i], false)),
     ];
   });

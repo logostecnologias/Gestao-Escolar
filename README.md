@@ -164,7 +164,9 @@ data, e só dias com aula geram chamada.
      ruim, 480×640, sombra dura; impressas com e sem a linha; valor mudado
      depois de imprimir): nenhuma nota errada salva sozinha, nenhuma objetiva
      afetada.
-6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o bimestre e em
+6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o **componente
+   curricular** (vem o da prova; trocar ali grava o novo na prova — só os
+   componentes que ele tem na turma no Geduc), o bimestre e em
    qual sub-avaliação a prova entra (Nota 1…4 — já criadas pela escola no
    Geduc), confere aluno por aluno e envia. Vai para a tela "Registrar Notas"
    ([notas.ts](src/lib/geduc/notas.ts)): o `onSave` do Geduc recebe a grade
@@ -172,6 +174,19 @@ data, e só dias com aula geram chamada.
    e troca só a coluna escolhida; depois relê para conferir. Aluno sem cartão,
    transferido ou fora do Geduc não vai. O "Fechamento Bimestral" (que leva a
    média ao boletim) continua sendo feito no Geduc.
+
+   **Nota ajustada:** tocando na nota de um aluno, o professor digita a **nota
+   final** dele (ponto extra por fora, segunda chamada de quem não tem
+   cartão, ou a nota inteira de quem está sem a discursiva). Ela vai ao
+   Geduc no lugar da do cartão, de 0 até a nota máxima do Geduc; digitar a
+   mesma da prova ou apagar desfaz o ajuste. Fica guardada na prova
+   (`provas.notas_ajustadas`, `{"nº do aluno": nota}`) **quando o professor
+   envia** — assim um reenvio não apaga o ponto extra. Vale também no
+   boletim (célula amarela; na média entra no máximo 10), aparece na aba
+   Notas ("ajustada · prova 6,5") e numa coluna "Nota ajustada" do Copiar
+   notas e da planilha. As estatísticas da aba Análise continuam usando a
+   nota do cartão (são sobre a prova). Transferido ou fora do Geduc não
+   pode ser ajustado.
 
    **Como a nota do bimestre é composta no Geduc** (regras da escola):
    4 notas por bimestre e disciplina (Nota 1…4, cada uma de 0 a 10); a média
@@ -222,6 +237,10 @@ Tabelas: `provas` e `prova_respostas` em [supabase/schema.sql](supabase/schema.s
 usam `provas.valor_discursiva` e `prova_respostas.discursiva`
 ([migracao-2026-12-12-discursiva.sql](supabase/migracao-2026-12-12-discursiva.sql));
 antes dessa migração o resto funciona e definir discursivas avisa para rodá-la.
+A nota ajustada usa `provas.notas_ajustadas`
+([migracao-2026-12-13-ajuste.sql](supabase/migracao-2026-12-13-ajuste.sql));
+sem ela o envio ao Geduc funciona normalmente e só enviar com nota ajustada
+avisa para rodá-la.
 
 ## Segurança
 
