@@ -1744,6 +1744,23 @@
 .cabeca-secao > .acoes-notas {
   margin-bottom: 20px;
 }
+/* lista de provas: Boletim e Banco lado a lado; no celular, Nova prova embaixo na largura toda */
+@media (max-width: 600px) {
+  .cabeca-secao > .acoes-provas {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .acoes-provas .btn {
+    width: 100%;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .acoes-provas .btn-ocre,
+  .acoes-provas .btn:only-of-type {
+    grid-column: 1 / -1;
+  }
+}
 .legenda-boletim {
   list-style: none;
   padding: 0;

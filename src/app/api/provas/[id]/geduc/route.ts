@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { exigirSessao, respostaErro } from "@/lib/api";
 import { ErroGeduc } from "@/lib/geduc/tipos";
 import { abrirRegistro } from "@/lib/geduc/cliente";
-import { bimestresDeNotas, carregarNotas, salvarNotas } from "@/lib/geduc/notas";
+import { bimestresDeNotas, carregarNotas, salvarNotas, type GradeNotas } from "@/lib/geduc/notas";
 import { buscarProva, listarRespostas, salvarEnvio, validarAjustes } from "@/lib/prova/banco";
-import { corrigir } from "@/lib/prova/tipos";
+import { NOME_TODOS_COMPONENTES, TODOS_COMPONENTES, corrigir } from "@/lib/prova/tipos";
 import { bimestreDaData } from "@/lib/prova/relatorio";
 
 export const runtime = "nodejs";
@@ -18,10 +18,36 @@ function bimestrePelaData(iso: string | null, ids: string[]): string {
 }
 
 /**
+ * "Todos os componentes": junta as grades de cada componente numa só para a
+ * tela. Coluna = a mesma posição (Nota 1…4) em todos; o valor mostrado é o
+ * primeiro já lançado; transferido em qualquer um conta como transferido.
+ */
+function juntarGrades(grades: GradeNotas[]): Pick<GradeNotas, "colunas" | "alunos" | "notaMaxima"> {
+  const nCol = Math.min(...grades.map((g) => g.colunas.length));
+  const alunos = new Map<string, GradeNotas["alunos"][number]>();
+  for (const g of grades) {
+    for (const a of g.alunos) {
+      const j = alunos.get(a.idAluno);
+      if (!j) {
+        alunos.set(a.idAluno, { ...a, notas: a.notas.slice(0, nCol) });
+        continue;
+      }
+      j.transferido ||= a.transferido;
+      for (let i = 0; i < nCol; i++) if (!j.notas[i] && a.notas[i]) j.notas[i] = a.notas[i];
+    }
+  }
+  return {
+    colunas: grades[0].colunas.slice(0, nCol),
+    alunos: [...alunos.values()],
+    notaMaxima: Math.min(...grades.map((g) => g.notaMaxima)),
+  };
+}
+
+/**
  * GET /api/provas/:id/geduc?bimestre=44&componente=123
  * Lê a grade de notas do Geduc (não grava) e junta com as notas da prova.
- * `componente` (componente curricular = IDTURMASDISP) troca a grade lida;
- * sem ele, vale o da prova.
+ * `componente` (componente curricular = IDTURMASDISP, ou "todos") troca a
+ * grade lida; sem ele, vale o da prova.
  */
 export async function GET(req: NextRequest, { params }: Ctx) {
   try {
@@ -35,22 +61,27 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     ]);
     if (bimestres.length === 0) throw new ErroGeduc("Não encontrei os bimestres desta turma no Geduc.", "desconhecido");
     const componentes = registro.disciplinas;
+    const valido = (c: string) => (c === TODOS_COMPONENTES ? componentes.length > 0 : componentes.some((x) => x.id === c));
     const pedidoComp = req.nextUrl.searchParams.get("componente") ?? "";
-    const componente =
-      componentes.find((c) => c.id === pedidoComp)?.id ??
-      componentes.find((c) => c.id === prova.idDisciplina)?.id ??
-      (prova.idDisciplina || componentes[0]?.id) ??
-      "";
+    const componente = valido(pedidoComp)
+      ? pedidoComp
+      : valido(prova.idDisciplina)
+        ? prova.idDisciplina
+        : prova.idDisciplina && prova.idDisciplina !== TODOS_COMPONENTES
+          ? prova.idDisciplina
+          : componentes[0]?.id ?? "";
     if (!componente) throw new ErroGeduc("Não encontrei o componente curricular desta turma no Geduc.", "validacao");
     const pedido = req.nextUrl.searchParams.get("bimestre") ?? "";
     const bimestre = bimestres.some((b) => b.id === pedido)
       ? pedido
       : bimestrePelaData(prova.dataProva, bimestres.map((b) => b.id));
 
-    const [grade, respostas] = await Promise.all([
-      carregarNotas(s.geduc, { idTurma: prova.idTurma, idDisciplina: componente, idBimestre: bimestre }),
+    const ids = componente === TODOS_COMPONENTES ? componentes.map((c) => c.id) : [componente];
+    const [grades, respostas] = await Promise.all([
+      Promise.all(ids.map((c) => carregarNotas(s.geduc, { idTurma: prova.idTurma, idDisciplina: c, idBimestre: bimestre }))),
       listarRespostas(id),
     ]);
+    const grade = grades.length === 1 ? grades[0] : juntarGrades(grades);
     const porNumero = new Map(respostas.map((r) => [r.numero, r]));
     const naGrade = new Map(grade.alunos.map((a) => [a.idAluno, a]));
 
@@ -74,7 +105,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     });
 
     return NextResponse.json({
-      componentes,
+      componentes: componentes.length > 1 ? [...componentes, { id: TODOS_COMPONENTES, nome: NOME_TODOS_COMPONENTES }] : componentes,
       componente,
       bimestres,
       bimestre,
@@ -118,20 +149,24 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if (!/^\d+$/.test(bimestre) || !Number.isInteger(coluna) || coluna < 0) {
       throw new ErroGeduc("Escolha o bimestre e a coluna da nota.", "validacao");
     }
-    // componente curricular: só um dos que o professor tem nesta turma no Geduc
+    // componente curricular: um dos que o professor tem nesta turma no Geduc, ou "todos"
+    const registro = await abrirRegistro(s.geduc, prova.idTurma);
+    const pedidoComp = String(b.componente ?? "") || prova.idDisciplina;
     let componente: { id: string; nome: string } | null = null;
-    const pedidoComp = String(b.componente ?? "");
-    if (pedidoComp && pedidoComp !== prova.idDisciplina) {
-      const registro = await abrirRegistro(s.geduc, prova.idTurma);
+    let destinos: { id: string; nome: string }[];
+    if (pedidoComp === TODOS_COMPONENTES) {
+      if (registro.disciplinas.length === 0) throw new ErroGeduc("Não encontrei seus componentes nesta turma no Geduc.", "validacao");
+      componente = { id: TODOS_COMPONENTES, nome: NOME_TODOS_COMPONENTES };
+      destinos = registro.disciplinas;
+    } else {
       componente = registro.disciplinas.find((c) => c.id === pedidoComp) ?? null;
       if (!componente) throw new ErroGeduc("Esse componente curricular não é seu nesta turma.", "validacao");
+      destinos = [componente];
     }
-    const idDisciplina = componente?.id ?? prova.idDisciplina;
-    if (!idDisciplina) throw new ErroGeduc("Escolha o componente curricular.", "validacao");
     const ajustes = b.ajustes === undefined ? prova.notasAjustadas : validarAjustes(b.ajustes, prova);
     const escolhidos = new Set(Array.isArray(b.alunos) ? b.alunos.map(String) : []);
 
-    await salvarEnvio(s.cpf, prova, ajustes, componente);
+    await salvarEnvio(s.cpf, prova, ajustes, componente.id === prova.idDisciplina ? null : componente);
 
     const respostas = await listarRespostas(id);
     const porNumero = new Map(respostas.map((r) => [r.numero, r]));
@@ -151,8 +186,30 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     }
     if (notas.size === 0) throw new ErroGeduc("Nenhum aluno com nota para enviar.", "validacao");
 
-    const r = await salvarNotas(s.geduc, { idTurma: prova.idTurma, idDisciplina, idBimestre: bimestre }, coluna, notas);
-    return NextResponse.json({ ok: true, ...r });
+    // um componente de cada vez (a sessão do Geduc é uma só)
+    let gravadas = 0;
+    let esperadas = 0;
+    const divergentes: string[] = [];
+    const mensagens: string[] = [];
+    for (const d of destinos) {
+      const alvo = { idTurma: prova.idTurma, idDisciplina: d.id, idBimestre: bimestre };
+      if (destinos.length === 1) {
+        const r = await salvarNotas(s.geduc, alvo, coluna, notas);
+        return NextResponse.json({ ok: true, ...r });
+      }
+      try {
+        const r = await salvarNotas(s.geduc, alvo, coluna, notas);
+        gravadas += r.gravadas;
+        esperadas += r.esperadas;
+        divergentes.push(...r.divergentes.map((n) => `${n} (${d.nome})`));
+        if (r.mensagem) mensagens.push(`${d.nome}: ${r.mensagem}`);
+      } catch (e) {
+        if (e instanceof ErroGeduc && e.tipo === "sessao") throw e;
+        esperadas += notas.size;
+        divergentes.push(`${d.nome} inteiro (${e instanceof Error ? e.message : "erro"})`);
+      }
+    }
+    return NextResponse.json({ ok: true, mensagem: mensagens.join(" "), gravadas, esperadas, divergentes });
   } catch (e) {
     return respostaErro(e);
   }

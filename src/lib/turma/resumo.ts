@@ -10,6 +10,7 @@
  * sem lista) é casado pelo nome — a mesma chave do boletim ("id:…"/"nome:…").
  */
 import { mediaDoAluno, normalizarNome, MEDIA_ESCOLA, type Boletim, type ColunaBoletim } from "../prova/relatorio";
+import { TODOS_COMPONENTES } from "../prova/tipos";
 
 // ------------------------------------------------------------------
 // Entradas
@@ -228,8 +229,15 @@ export function montarResumoTurma(e: {
   for (const l of e.boletim.linhas) if (!alunos.has(l.chave)) aluno(l.idAluno, l.nome);
   const porDisciplina = new Map<string, ColunaBoletim[]>();
   for (const c of e.boletim.colunas) {
+    if (c.idDisciplina === TODOS_COMPONENTES) continue;
     const k = c.idDisciplina || c.nomeDisciplina;
     porDisciplina.set(k, [...(porDisciplina.get(k) ?? []), c]);
+  }
+  // prova de "Todos os componentes" conta na média de cada um (ou fica sozinha, se só houver ela)
+  const deTodos = e.boletim.colunas.filter((c) => c.idDisciplina === TODOS_COMPONENTES);
+  if (deTodos.length) {
+    if (porDisciplina.size === 0) porDisciplina.set(TODOS_COMPONENTES, deTodos);
+    else for (const [k, cols] of porDisciplina) porDisciplina.set(k, [...cols, ...deTodos]);
   }
 
   const saida: ResumoAluno[] = [];

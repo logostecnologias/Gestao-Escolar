@@ -23,6 +23,7 @@ de entrada; conforme são construídos, deixam de ser "em breve".
 |---|---|---|
 | Frequência (chamada aluno por aluno) | `PresencaList` | ✅ pronto |
 | Provas e Gabaritos (gabarito no PDF da prova ou cartão + correção pela câmera) | — (nosso) | ✅ pronto |
+| Alunos e Anotações (ficha, anotações e o filtro "Em atenção" — antes um módulo à parte; `/alunos/atencao` redireciona) | — (nosso) | ✅ pronto |
 | Registrar Notas | `RegNotasForm` | em breve |
 | Conteúdo / Plano de Aula | `ConteudoList` | em breve |
 | Avaliações | `AvaliacaoList` | em breve |
@@ -54,15 +55,20 @@ data, e só dias com aula geram chamada.
 
 ## Como as provas funcionam
 
-1. **Nova prova** (`/prova`): nome, disciplina, dia, nº de questões (até 75),
-   alternativas (A–B até A–E) e valor. A lista de alunos vem da chamada daquele
-   dia no Geduc e fica **congelada na prova** — o nº de cada aluno é o que vai
-   impresso no cartão.
+1. **Nova prova** (`/prova`): nome, componente curricular, dia, nº de questões
+   (até 75), alternativas (A–B até A–E) e valor. A lista de alunos vem da
+   chamada daquele dia no Geduc e fica **congelada na prova** — o nº de cada
+   aluno é o que vai impresso no cartão. Com 2+ componentes na turma há a
+   opção **"Todos os componentes"** (`TODOS_COMPONENTES` em
+   [tipos.ts](src/lib/prova/tipos.ts)): a mesma nota vale para todos — o envio
+   ao Geduc grava em cada um, e no boletim e nas médias da ficha a prova entra
+   em cada componente. A lista de alunos vem do 1º componente (é a mesma turma).
 2. **Gabarito**: toque na letra certa de cada questão. Questão pode ser
    anulada (todos ganham o ponto). **Não há câmera nesta aba** (foi removida:
    professor passava as provas dos alunos ali achando que corrigia, e nada era
-   salvo). A única câmera é a da aba Corrigir. Com o gabarito completo, a
-   prova já abre direto em Corrigir.
+   salvo). A única câmera é a da aba Corrigir. A prova sempre abre na aba
+   Gabarito (ou na aba pedida na URL) — o professor não quer cair direto em
+   Corrigir.
 3. **Imprimir** — dois jeitos, a câmera corrige os dois. No topo da aba,
    **"Quem vai fazer a prova"**: caixas de marcar por aluno (todos marcados
    de início, "Marcar/Desmarcar todos"). Só os marcados recebem cópia com nome
@@ -166,7 +172,8 @@ data, e só dias com aula geram chamada.
      afetada.
 6. **Enviar ao Geduc** (na aba Notas): o professor escolhe o **componente
    curricular** (vem o da prova; trocar ali grava o novo na prova — só os
-   componentes que ele tem na turma no Geduc), o bimestre e em
+   componentes que ele tem na turma no Geduc, ou **Todos**, que grava a mesma
+   coluna em cada componente, um de cada vez, e soma a conferência), o bimestre e em
    qual sub-avaliação a prova entra (Nota 1…4 — já criadas pela escola no
    Geduc), confere aluno por aluno e envia. Vai para a tela "Registrar Notas"
    ([notas.ts](src/lib/geduc/notas.ts)): o `onSave` do Geduc recebe a grade

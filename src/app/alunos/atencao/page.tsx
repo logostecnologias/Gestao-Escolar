@@ -1,18 +1,10 @@
-import { Suspense } from "react";
-import AtencaoCliente from "./AtencaoCliente";
+import { redirect } from "next/navigation";
 
-export default function AtencaoPagina() {
-  return (
-    <Suspense
-      fallback={
-        <div className="tela">
-          <div className="centro">
-            <div className="spinner" />
-          </div>
-        </div>
-      }
-    >
-      <AtencaoCliente />
-    </Suspense>
-  );
+/** "Alunos em atenção" virou o filtro "Em atenção" da tela de Alunos. */
+export default async function AtencaoPagina({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const p = await searchParams;
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(p)) if (typeof v === "string") q.set(k, v);
+  q.set("filtro", "atencao");
+  redirect(`/alunos?${q}`);
 }

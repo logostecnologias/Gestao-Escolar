@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pedir } from "@/lib/prova/http";
-import { formatarNota } from "@/lib/prova/tipos";
+import { TODOS_COMPONENTES, formatarNota } from "@/lib/prova/tipos";
 
 interface Linha {
   numero: number;
@@ -190,6 +190,7 @@ export function EnviarGeduc({
   const nomeColuna = dados?.colunas[coluna]?.nome ?? "";
   const nomeBim = dados ? bimCurto(dados.bimestres.find((b) => b.id === dados.bimestre)?.nome ?? "") : "";
   const nAjustadas = situacoes.filter((s) => s.ajustada).length;
+  const todos = dados?.componente === TODOS_COMPONENTES;
 
   function abrirEdicao(numero: number, nota: number | null) {
     setEditando(numero);
@@ -236,7 +237,7 @@ export function EnviarGeduc({
     if (
       substituem > 0 &&
       !window.confirm(
-        `${substituem} ${substituem === 1 ? "aluno já tem" : "alunos já têm"} nota na ${nomeColuna} do ${nomeBim}. Substituir pela nota desta prova?`,
+        `${substituem} ${substituem === 1 ? "aluno já tem" : "alunos já têm"} nota na ${nomeColuna} do ${nomeBim}${todos ? " (em algum dos componentes)" : ""}. Substituir pela nota desta prova?`,
       )
     ) {
       return;
@@ -310,6 +311,16 @@ export function EnviarGeduc({
                   </option>
                 ))}
               </select>
+              {todos && (
+                <span className="dica-campo">
+                  A nota vai para{" "}
+                  {dados.componentes
+                    .filter((c) => c.id !== TODOS_COMPONENTES)
+                    .map((c) => c.nome)
+                    .join(" e ")}
+                  , na mesma coluna. A lista mostra a nota que já estiver lançada em algum deles.
+                </span>
+              )}
             </div>
 
             <div className="campo">
@@ -477,7 +488,7 @@ export function EnviarGeduc({
                   ? "Enviando ao Geduc…"
                   : vao.length === 0
                     ? "Nenhuma nota para enviar"
-                    : `Enviar ${vao.length} ${vao.length === 1 ? "nota" : "notas"} → ${nomeColuna} · ${nomeBim}`}
+                    : `Enviar ${vao.length} ${vao.length === 1 ? "nota" : "notas"} → ${nomeColuna} · ${nomeBim}${todos ? " · todos os componentes" : ""}`}
               </button>
               {nAjustadas > 0 && (
                 <p className="dica-campo" style={{ margin: 0, textAlign: "center" }}>

@@ -169,11 +169,9 @@ export default function ProvaDetalhe() {
         setAssuntos(d.prova.assuntos);
         setValor(formatarNota(d.prova.valor));
         setVDisc(d.prova.valorDiscursiva > 0 ? formatarNota(d.prova.valorDiscursiva) : "");
-        // gabarito já pronto e nenhuma aba pedida: abre direto em Corrigir
-        if (!abaPedida && d.prova.gabarito.length > 0 && d.prova.gabarito.every(Boolean)) setAba("corrigir");
       })
       .catch(tratar);
-  }, [id, idTurma, sufixo, router, tratar, abaPedida]);
+  }, [id, idTurma, sufixo, router, tratar]);
 
   // impressão: monta as folhas e chama o diálogo do navegador
   useEffect(() => {

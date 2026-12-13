@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AlunoDia, ContextoRegistro } from "@/lib/geduc/tipos";
-import { formatarNota, type AlunoProva, type Prova, type ProvaAnterior, type ResumoProva } from "@/lib/prova/tipos";
+import {
+  NOME_TODOS_COMPONENTES,
+  TODOS_COMPONENTES,
+  formatarNota,
+  type AlunoProva,
+  type Prova,
+  type ProvaAnterior,
+  type ResumoProva,
+} from "@/lib/prova/tipos";
 import { MAX_QUESTOES } from "@/lib/prova/layout";
 import { SemSessao, hojeIso, isoParaBR, pedir } from "@/lib/prova/http";
 import { Topo } from "@/components/Topo";
@@ -117,7 +125,8 @@ export default function ProvasCliente() {
     const dataBR = isoParaBR(dataIso);
     const d = await pedir<{ alunos: AlunoDia[] }>("/api/alunos", "POST", {
       idTurma,
-      idDisciplina: disciplina,
+      // "Todos": a lista de alunos da turma é a mesma em qualquer componente
+      idDisciplina: disciplina === TODOS_COMPONENTES ? ctx.disciplinas[0]?.id ?? "" : disciplina,
       dtInicio: dataBR,
       dtFim: dataBR,
       bimestres: ctx.bimestres.map((b) => b.id),
@@ -158,7 +167,10 @@ export default function ProvasCliente() {
         assuntos = antiga.assuntos ?? [];
       }
       setOcupado("Criando a prova…");
-      const disc = ctx?.disciplinas.find((d) => d.id === disciplina);
+      const disc =
+        disciplina === TODOS_COMPONENTES
+          ? { id: TODOS_COMPONENTES, nome: NOME_TODOS_COMPONENTES }
+          : ctx?.disciplinas.find((d) => d.id === disciplina);
       const { id } = await pedir<{ id: string }>("/api/provas", "POST", {
         idTurma,
         nomeTurma,
@@ -263,7 +275,11 @@ export default function ProvasCliente() {
                   {d.nome}
                 </option>
               ))}
+              {disc.length > 1 && <option value={TODOS_COMPONENTES}>Todos os componentes</option>}
             </select>
+            {disciplina === TODOS_COMPONENTES && (
+              <span className="dica-campo">A nota desta prova vai para todos os seus componentes nesta turma.</span>
+            )}
           </div>
 
           <div className="campo">
@@ -379,7 +395,7 @@ export default function ProvasCliente() {
             <h1 className="secao-titulo">Provas</h1>
             <p className="secao-sub">Gabarito, cartões-resposta e correção pela câmera.</p>
           </div>
-          <div className="acoes-notas">
+          <div className="acoes-notas acoes-provas">
             {provas && provas.length > 0 && (
               <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/boletim?${sufixo}`)}>
                 Boletim da turma

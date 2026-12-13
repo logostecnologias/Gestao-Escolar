@@ -5,6 +5,14 @@ export interface AlunoProva {
   nome: string;
 }
 
+/**
+ * Componente curricular "Todos": a prova vale para todos os componentes que o
+ * professor tem na turma (ex.: a mesma nota em Português e Redação). O envio
+ * ao Geduc grava a nota em cada um deles.
+ */
+export const TODOS_COMPONENTES = "todos";
+export const NOME_TODOS_COMPONENTES = "Todos os componentes";
+
 export interface Prova {
   id: string;
   idTurma: string;

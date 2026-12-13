@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SemSessao, isoParaBR, pedir } from "@/lib/prova/http";
-import { formatarNota } from "@/lib/prova/tipos";
+import { TODOS_COMPONENTES, formatarNota } from "@/lib/prova/tipos";
 import {
   MEDIA_ESCOLA,
   abaixoDaMedia,
@@ -67,7 +67,9 @@ export default function BoletimCliente() {
         setDados(d);
         // começa pela disciplina e bimestre da prova mais recente
         const ultima = d.colunas[d.colunas.length - 1];
-        setDisciplina(ultima ? ultima.idDisciplina : "");
+        // prova de "Todos os componentes" entra em cada um: começa pelo primeiro componente de verdade
+        const real = [...d.colunas].reverse().find((c) => c.idDisciplina !== TODOS_COMPONENTES);
+        setDisciplina(ultima ? (ultima.idDisciplina === TODOS_COMPONENTES && real ? real.idDisciplina : ultima.idDisciplina) : "");
         setBimestre(ultima ? bimDe(ultima) : "todos");
       })
       .catch((e) => {
@@ -80,11 +82,13 @@ export default function BoletimCliente() {
   const disciplinas = useMemo(() => {
     const m = new Map<string, string>();
     for (const c of dados?.colunas ?? []) if (!m.has(c.idDisciplina)) m.set(c.idDisciplina, c.nomeDisciplina || "Sem componente");
+    // "Todos os componentes" não vira filtro próprio (aparece dentro de cada um), a não ser que seja o único
+    if (m.size > 1) m.delete(TODOS_COMPONENTES);
     return [...m].map(([id, nome]) => ({ id, nome }));
   }, [dados]);
 
   const daDisciplina = useMemo(
-    () => (dados?.colunas ?? []).filter((c) => disciplina === null || c.idDisciplina === disciplina),
+    () => (dados?.colunas ?? []).filter((c) => disciplina === null || doComponente(c, disciplina)),
     [dados, disciplina],
   );
   const colunas = useMemo(
@@ -103,7 +107,7 @@ export default function BoletimCliente() {
   function trocarDisciplina(id: string) {
     setDisciplina(id);
     // mantém o bimestre se ele tiver prova nessa disciplina; se não, o da mais recente
-    const cols = (dados?.colunas ?? []).filter((c) => c.idDisciplina === id);
+    const cols = (dados?.colunas ?? []).filter((c) => doComponente(c, id));
     if (bimestre !== "todos" && !cols.some((c) => bimDe(c) === bimestre)) {
       const ultima = cols[cols.length - 1];
       setBimestre(ultima ? bimDe(ultima) : "todos");
@@ -369,6 +373,11 @@ export default function BoletimCliente() {
       </div>
     </div>
   );
+}
+
+/** A prova entra no filtro do componente (as de "Todos os componentes" entram em todos). */
+function doComponente(c: { idDisciplina: string }, id: string): boolean {
+  return c.idDisciplina === id || c.idDisciplina === TODOS_COMPONENTES;
 }
 
 function CelulaNota({
