@@ -67,6 +67,7 @@ function mensagemAdianti(html: string): { tipo: "ok" | "erro"; texto: string } |
   const t = m[2]
     .replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
     .replace(/<[^>]+>/g, " ")
+    .replace(/\\[rnt]/g, " ")
     .replace(/\\(.)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
@@ -197,8 +198,16 @@ export async function carregarSemanaAuto(
   bimestres: string[],
 ): Promise<{ semana: SemanaConteudo; idBimestre: string }> {
   for (const idBimestre of bimestres) {
-    const semana = await carregarSemana(cookie, { ...a, idBimestre }, segunda);
-    if (semana.aulas.length > 0) return { semana, idBimestre };
+    try {
+      const semana = await carregarSemana(cookie, { ...a, idBimestre }, segunda);
+      if (semana.aulas.length > 0) return { semana, idBimestre };
+    } catch (e) {
+      // "Periodo Selecionado fora do intervalo do 1º BIMESTRE…": tenta o próximo
+      if (e instanceof ErroGeduc && /fora do intervalo/i.test(e.message)) {
+        continue;
+      }
+      throw e;
+    }
   }
   return { semana: { segunda, aulas: [], habilidades: [] }, idBimestre: bimestres[0] ?? "" };
 }
