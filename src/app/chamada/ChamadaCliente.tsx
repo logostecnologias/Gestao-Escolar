@@ -6,6 +6,7 @@ import type { AlunoDia, ContextoRegistro, Disciplina, Registro } from "@/lib/ged
 import type { ChamadaSalva } from "@/lib/chamada/historico";
 import { Topo } from "@/components/Topo";
 import { Icone } from "@/components/Icone";
+import { PlanoDoDia } from "@/components/planos/PlanoDoDia";
 
 type Fase = "config" | "carregando" | "marcar" | "revisao" | "enviando" | "fim" | "erro";
 
@@ -709,6 +710,7 @@ export default function ChamadaCliente() {
         <p>
           {contagem.p} presentes e {contagem.a} ausentes registrados no Geduc.
         </p>
+        <PlanoDoDia idTurma={idTurma} nomeTurma={nomeTurma} idDisciplina={disciplina} data={dataIso} idBimestre={idBimestre} />
         <div style={{ width: "100%", maxWidth: 320, marginTop: 10, display: "grid", gap: 10 }}>
           <button className="btn" onClick={() => router.replace(rotaHub)}>
             Voltar à turma

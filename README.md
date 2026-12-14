@@ -25,7 +25,7 @@ de entrada; conforme são construídos, deixam de ser "em breve".
 | Provas e Gabaritos (gabarito no PDF da prova ou cartão + correção pela câmera) | — (nosso) | ✅ pronto |
 | Alunos e Anotações (ficha, anotações e o filtro "Em atenção" — antes um módulo à parte; `/alunos/atencao` redireciona) | — (nosso) | ✅ pronto |
 | Registrar Notas | `RegNotasForm` | em breve |
-| Conteúdo / Plano de Aula | `ConteudoList` | em breve |
+| Planos de Aula (plano do ano a partir do livro; confirmar a aula e lançar o conteúdo no Geduc) | `RegistrarConteudoFormNew` | ✅ pronto (fase 1) |
 | Avaliações | `AvaliacaoList` | em breve |
 | Fechamento Bimestral | `RegNotasbimForm` | em breve |
 | Fechamento Anual | `RegNotasFinaisForm` | em breve |
@@ -248,6 +248,51 @@ A nota ajustada usa `provas.notas_ajustadas`
 ([migracao-2026-12-13-ajuste.sql](supabase/migracao-2026-12-13-ajuste.sql));
 sem ela o envio ao Geduc funciona normalmente e só enviar com nota ajustada
 avisa para rodá-la.
+
+## Como os planos de aula funcionam
+
+Decisões do Markus (14/12/2026): o professor monta **um plano do ano por turma +
+componente** (reaproveitável em outra turma) e, em cada dia de aula, o SIEG
+mostra o que vem a seguir; o professor confirma (ou altera) e o SIEG lança no
+Geduc. Ao Geduc só vai o plano **diário**: data, **um** código BNCC (lista
+fechada do Geduc), unidade temática e objeto do conhecimento. Documentos
+mensal/anual (SEMED, sem modelo obrigatório) são a fase 2.
+
+- **O plano é uma fila** de itens ([tipos.ts](src/lib/planos/tipos.ts)), cada
+  um com bimestre, título, BNCC, os dois textos e **quantas aulas** leva. As
+  datas vêm do horário do professor no Geduc: cada aula pega o próximo item.
+  Nada de calendário da SEMED.
+- **Aula dupla = UMA aula da fila**; o mesmo conteúdo vai para os dois
+  horários no Geduc.
+- **"Não teve aula"** não gasta item e nada vai ao Geduc. **"Outro conteúdo"**
+  vai ao Geduc mas o plano não anda. Aula antes do "começa a valer em" não
+  recebe sugestão. A sugestão parte sempre do ponto atual (aulas dadas), também
+  ao olhar semanas futuras.
+- **Do livro**: o roteiro do *Português Linguagens 9º ano* (Saraiva) está em
+  [livros/linguagens-9.json](src/lib/planos/livros/linguagens-9.json), extraído do
+  Manual do Professor: sumário + blocos "Habilidades:" da margem; 11 aulas por
+  capítulo, 1 na abertura e 3 no Intervalo (148 no ano, 37 por bimestre;
+  unidade n → bimestre n). No 9º ano o Geduc divide Português em "Leit. e
+  Análise Linguística" (leitura, estudo do texto, língua em foco, escrita) e
+  "Leitura e Produção Textual" (oralidade, cruzando linguagens, produção,
+  Intervalo): cada componente recebe só o seu eixo (74 + 74 aulas)
+  ([livros.ts](src/lib/planos/livros.ts)). O PDF do livro **não** vai para o
+  repositório (direito autoral).
+- **No Geduc** ([conteudo.ts](src/lib/geduc/conteudo.ts)): o conteúdo é lançado
+  por semana (segunda a sábado). `CarregaAlunoAbas` devolve uma linha por
+  horário; o `onSave` recebe a semana inteira, então o envio relê a semana na
+  hora e reenvia todas as linhas como estão, trocando só as do dia. O código
+  BNCC vira o id interno pela lista do próprio Geduc; depois confere relendo.
+  O bimestre é descoberto como na chamada (tenta até a semana vir com aulas).
+- O registro da aula é gravado **antes** do envio: se o Geduc falhar, a aula
+  fica "não foi ao Geduc" com **Enviar de novo**. **Desfazer** só apaga o
+  registro no SIEG (o que foi ao Geduc fica lá).
+- **Fim da chamada**: cartão "Plano de hoje" só com **Confirmar e enviar**;
+  Alterar leva ao módulo, na semana do dia.
+
+Tabelas `planos` e `plano_aulas`
+([migracao-2026-12-14-planos.sql](supabase/migracao-2026-12-14-planos.sql)); sem
+elas o módulo avisa para rodá-la e o fim da chamada segue normal.
 
 ## Segurança
 

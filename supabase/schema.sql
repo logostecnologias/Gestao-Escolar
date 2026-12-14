@@ -127,3 +127,38 @@ grant select, insert, update, delete on public.anotacoes to service_role;
 -- {"<nº do aluno na prova>": nota final}. Substitui a nota do cartão no
 -- Geduc e no boletim; {} = nenhum ajuste.
 alter table public.provas add column if not exists notas_ajustadas jsonb not null default '{}'::jsonb;
+
+-- ============================================================
+-- PLANOS DE AULA (migração 14/12/2026; também em migracao-2026-12-14-planos.sql)
+create table if not exists public.planos (
+  id               uuid primary key default gen_random_uuid(),
+  cpf              text not null,                 -- dono (professor)
+  id_turma         text not null,
+  nome_turma       text not null default '',
+  id_disciplina    text not null,
+  nome_disciplina  text not null default '',
+  ano_escolar      int,
+  livro            text,                          -- id do livro de origem (ou null)
+  itens            jsonb not null default '[]'::jsonb,
+  inicio           date not null default current_date,
+  criado_em        timestamptz not null default now(),
+  atualizado_em    timestamptz not null default now(),
+  unique (cpf, id_turma, id_disciplina)
+);
+alter table public.planos enable row level security;
+
+create table if not exists public.plano_aulas (
+  plano_id      uuid not null references public.planos(id) on delete cascade,
+  data          date not null,
+  situacao      text not null check (situacao in ('dada', 'outro', 'sem_aula')),
+  item_id       text,
+  habilidade    text not null default '',
+  utematica     text not null default '',
+  objcon        text not null default '',
+  enviado_em    timestamptz,
+  atualizado_em timestamptz not null default now(),
+  primary key (plano_id, data)
+);
+alter table public.plano_aulas enable row level security;
+
+grant select, insert, update, delete on public.planos, public.plano_aulas to service_role;

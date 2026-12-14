@@ -1,0 +1,2826 @@
+{
+ "id": "linguagens-9-saraiva",
+ "titulo": "Português Linguagens — 9º ano",
+ "editora": "Saraiva",
+ "anoEscolar": 9,
+ "componente": "Língua Portuguesa",
+ "aulasPorSemana": 5,
+ "unidades": [
+  {
+   "numero": 1,
+   "titulo": "Caiu na rede!",
+   "etapas": [
+    {
+     "capitulo": null,
+     "secao": "Abertura",
+     "titulo": "Abertura da unidade: Caiu na rede!",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP46",
+      "EF69LP49"
+     ],
+     "habilidade": "EF69LP44",
+     "aulas": 1,
+     "paginas": [
+      10,
+      12
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Leitura",
+     "titulo": "Leitura: Como sair das bolhas?, entrevista, revista Carta Capital",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF09LP01"
+     ],
+     "habilidade": "EF09LP01",
+     "aulas": 1,
+     "paginas": [
+      14,
+      15
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP01",
+      "EF69LP03",
+      "EF69LP05",
+      "EF69LP17",
+      "EF89LP01",
+      "EF09LP01",
+      "EF09LP12",
+      "EF89LP02"
+     ],
+     "habilidade": "EF09LP01",
+     "aulas": 2,
+     "paginas": [
+      16,
+      18
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP13",
+      "EF89LP02",
+      "EF09LP01"
+     ],
+     "habilidade": "EF09LP01",
+     "aulas": 1,
+     "paginas": [
+      19,
+      18
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Cruzando linguagens",
+     "titulo": "Cruzando linguagens",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP13",
+      "EF89LP02",
+      "EF09LP01"
+     ],
+     "habilidade": "EF09LP01",
+     "aulas": 1,
+     "paginas": [
+      19,
+      21
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Período composto por coordenação: orações coordenadas",
+      "Classificação das orações coordenadas sindéticas",
+      "Aditivas",
+      "Adversativas",
+      "Alternativas",
+      "Conclusivas",
+      "Explicativas"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF09LP05",
+      "EF09LP08"
+     ],
+     "habilidade": "EF09LP05",
+     "aulas": 2,
+     "paginas": [
+      22,
+      25
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP16",
+      "EF69LP17",
+      "EF69LP28",
+      "EF09LP01",
+      "EF09LP08",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP01",
+     "aulas": 1,
+     "paginas": [
+      26,
+      27
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Editorial: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP16",
+      "EF69LP17",
+      "EF89LP03",
+      "EF89LP04",
+      "EF09LP01"
+     ],
+     "habilidade": "EF09LP01",
+     "aulas": 1,
+     "paginas": [
+      28,
+      30
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "As fake news e a pós-verdade",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: editorial",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP06",
+      "EF69LP07",
+      "EF69LP08",
+      "EF69LP13",
+      "EF69LP14",
+      "EF69LP16",
+      "EF89LP03",
+      "EF89LP04"
+     ],
+     "habilidade": "EF89LP03",
+     "aulas": 2,
+     "paginas": [
+      31,
+      35
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Leitura",
+     "titulo": "Leitura: Perfis de redes sociais são retratos ideais de nós mesmos, de Antonio Prata",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP17",
+      "EF89LP01",
+      "EF89LP03",
+      "EF89LP04"
+     ],
+     "habilidade": "EF89LP01",
+     "aulas": 1,
+     "paginas": [
+      36,
+      37
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF89LP02",
+      "EF89LP03",
+      "EF89LP04"
+     ],
+     "habilidade": "EF89LP02",
+     "aulas": 1,
+     "paginas": [
+      38,
+      38
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: discussão em grupo",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP11",
+      "EF69LP13",
+      "EF69LP15",
+      "EF89LP02",
+      "EF69LP17",
+      "EF89LP06",
+      "EF89LP14",
+      "EF89LP16",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP11",
+     "aulas": 1,
+     "paginas": [
+      39,
+      39
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF67LP23",
+      "EF89LP02"
+     ],
+     "habilidade": "EF89LP02",
+     "aulas": 1,
+     "paginas": [
+      40,
+      40
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Orações subordinadas substantivas",
+      "Classificação das orações subordinadas substantivas",
+      "Subjetiva",
+      "Objetiva direta",
+      "Objetiva indireta",
+      "Predicativa",
+      "Completiva nominal",
+      "Apositiva",
+      "Orações substantivas reduzidas"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP05",
+      "EF69LP56",
+      "EF89LP33",
+      "EF09LP08"
+     ],
+     "habilidade": "EF09LP08",
+     "aulas": 2,
+     "paginas": [
+      41,
+      49
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP48",
+      "EF89LP33",
+      "EF09LP08"
+     ],
+     "habilidade": "EF09LP08",
+     "aulas": 1,
+     "paginas": [
+      50,
+      50
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "De olho na escrita",
+     "titulo": "De olho na escrita: plural dos substantivos e dos adjetivos compostos",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP48",
+      "EF69LP56",
+      "EF89LP33",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 2,
+     "paginas": [
+      51,
+      54
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Artigo de opinião (I): construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP17",
+      "EF69LP56",
+      "EF89LP03",
+      "EF89LP04",
+      "EF89LP06",
+      "EF89LP14",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      55,
+      58
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Entre o real e o ideal",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: artigo de opinião (I)",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP07",
+      "EF69LP08",
+      "EF89LP10",
+      "EF09LP03"
+     ],
+     "habilidade": "EF09LP03",
+     "aulas": 1,
+     "paginas": [
+      59,
+      61
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Leitura",
+     "titulo": "Leitura: Selfies, de Marcelo Coelho",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP07",
+      "EF69LP09",
+      "EF89LP03",
+      "EF89LP04",
+      "EF89LP14"
+     ],
+     "habilidade": "EF89LP03",
+     "aulas": 1,
+     "paginas": [
+      62,
+      62
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF89LP14",
+      "EF09LP12"
+     ],
+     "habilidade": "EF09LP12",
+     "aulas": 1,
+     "paginas": [
+      63,
+      64
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP13",
+      "EF69LP15"
+     ],
+     "habilidade": "EF69LP13",
+     "aulas": 1,
+     "paginas": [
+      65,
+      65
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Pronome relativo",
+      "Como analisar sintaticamente o pronome relativo",
+      "O pronome relativo cujo",
+      "O pronome relativo onde"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP18",
+      "EF69LP55",
+      "EF69LP56",
+      "EF09LP04",
+      "EF09LP10"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 2,
+     "paginas": [
+      66,
+      74
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP54",
+      "EF69LP56",
+      "EF89LP33",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      75,
+      75
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "De olho na escrita",
+     "titulo": "De olho na escrita: E ou I? O ou U?",
+     "topicos": [
+      "Para ler e escrever com visão crítica: confrontando diferentes pontos de vista sobre o mesmo fato"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP55",
+      "EF69LP56",
+      "EF69LP03",
+      "EF89LP14"
+     ],
+     "habilidade": "EF89LP14",
+     "aulas": 2,
+     "paginas": [
+      76,
+      81
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Artigo de opinião (II): construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP56",
+      "EF89LP03",
+      "EF89LP14",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      82,
+      84
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: artigo de opinião (II)",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP07",
+      "EF69LP08",
+      "EF69LP18",
+      "EF69LP56",
+      "EF89LP10",
+      "EF89LP14",
+      "EF09LP03"
+     ],
+     "habilidade": "EF09LP03",
+     "aulas": 1,
+     "paginas": [
+      85,
+      86
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Posto... logo, existo!",
+     "secao": "Passando a limpo",
+     "titulo": "Passando a limpo",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP11",
+     "aulas": 1,
+     "paginas": [
+      87,
+      87
+     ]
+    },
+    {
+     "capitulo": null,
+     "secao": "Intervalo",
+     "titulo": "Intervalo (projeto): Ser jovem em tempos de internet e pós-verdade",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP06",
+      "EF69LP08"
+     ],
+     "habilidade": "EF69LP06",
+     "aulas": 3,
+     "paginas": [
+      88,
+      89
+     ]
+    }
+   ],
+   "capitulos": [
+    {
+     "numero": 1,
+     "titulo": "As fake news e a pós-verdade",
+     "objetivos": [
+      "ler uma entrevista sobre pós-verdade e fake news, identificando suas características",
+      "refletir sobre as fake news, compreendendo as consequências desse tipo de informação",
+      "refletir sobre pós-verdade com textos multimodais",
+      "identificar o período composto por coordenação",
+      "ler um editorial, identificar sua organização e os elementos que o estruturam",
+      "produzir um editorial com a turma"
+     ]
+    },
+    {
+     "numero": 2,
+     "titulo": "Entre o real e o ideal",
+     "objetivos": [
+      "ler e compreender uma crônica",
+      "conversar sobre a maneira de sua geração se relacionar com redes sociais",
+      "estudar orações subordinadas substantivas e sua classificação",
+      "observar a formação de plural em substantivos e em adjetivos compostos",
+      "ler um artigo de opinião e identificar as principais características desse gênero",
+      "produzir um artigo de opinião"
+     ]
+    },
+    {
+     "numero": 3,
+     "titulo": "Posto... logo, existo!",
+     "objetivos": [
+      "ler um artigo de opinião",
+      "interpretar um artigo de opinião, com base nos seus conhecimentos",
+      "compreender a função do pronome relativo nos períodos, relacionando orações",
+      "analisar sintaticamente a função do pronome relativo em orações",
+      "distinguir as situações em que se usa E ou I, O ou U na escrita de palavras",
+      "refletir sobre linguagem formal e informal e suas situações comunicativas",
+      "produzir um novo artigo de opinião"
+     ]
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "titulo": "Amor",
+   "etapas": [
+    {
+     "capitulo": null,
+     "secao": "Abertura",
+     "titulo": "Abertura da unidade: Amor",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP46",
+      "EF69LP49",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      90,
+      92
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Leitura",
+     "titulo": "Leitura: O tempo passa? Não passa, de Carlos Drummond de Andrade / Soneto de fidelidade, de Vinicius de Moraes",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP49",
+      "EF89LP32",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP32",
+     "aulas": 1,
+     "paginas": [
+      94,
+      95
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP48",
+      "EF69LP54",
+      "EF89LP32",
+      "EF89LP33",
+      "EF89LP37",
+      "EF69LP55",
+      "EF09LP06",
+      "EF09LP08",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP06",
+     "aulas": 1,
+     "paginas": [
+      96,
+      97
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP53",
+      "EF69LP54",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      98,
+      97
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: declamação de poemas",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP53",
+      "EF69LP54",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      98,
+      98
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Orações subordinadas adjetivas",
+      "Classificação das orações subordinadas adjetivas",
+      "Restritivas",
+      "Explicativas",
+      "Orações subordinadas adjetivas reduzidas"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF09LP09"
+     ],
+     "habilidade": "EF09LP09",
+     "aulas": 2,
+     "paginas": [
+      99,
+      105
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF89LP33",
+      "EF09LP09"
+     ],
+     "habilidade": "EF09LP09",
+     "aulas": 1,
+     "paginas": [
+      106,
+      107
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "De olho na escrita",
+     "titulo": "De olho na escrita: adjetivos pátrios",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP33",
+      "EF69LP56",
+      "EF89LP24"
+     ],
+     "habilidade": "EF89LP24",
+     "aulas": 2,
+     "paginas": [
+      108,
+      110
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Poema: construção e recursos expressivos",
+      "Paródia: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP48",
+      "EF69LP49",
+      "EF69LP54",
+      "EF89LP33",
+      "EF89LP37",
+      "EF89LP32",
+      "EF89LP36"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      111,
+      112
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "O tempo do amor",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: poema ou paródia de poema",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP07",
+      "EF69LP49",
+      "EF69LP51",
+      "EF69LP56",
+      "EF89LP36"
+     ],
+     "habilidade": "EF89LP36",
+     "aulas": 1,
+     "paginas": [
+      113,
+      114
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "Leitura",
+     "titulo": "Leitura: Felicidade clandestina, de Clarice Lispector",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP47",
+      "EF69LP49",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 2,
+     "paginas": [
+      115,
+      117
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP49",
+      "EF89LP33",
+      "EF89LP37",
+      "EF69LP47"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      118,
+      119
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP13",
+      "EF69LP15"
+     ],
+     "habilidade": "EF69LP13",
+     "aulas": 1,
+     "paginas": [
+      120,
+      120
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Orações subordinadas adverbiais",
+      "Classificação das orações subordinadas adverbiais",
+      "Temporais",
+      "Condicionais",
+      "Concessivas",
+      "Proporcionais",
+      "Causais",
+      "Consecutivas",
+      "Comparativas",
+      "Conformativas",
+      "Finais",
+      "Relações lógicas em orações subordinadas adverbiais causais e em orações subordinadas adverbiais consecutivas",
+      "Orações subordinadas adverbiais reduzidas"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP05",
+      "EF69LP48",
+      "EF89LP29",
+      "EF89LP32",
+      "EF89LP33",
+      "EF09LP08",
+      "EF69LP14"
+     ],
+     "habilidade": "EF09LP08",
+     "aulas": 3,
+     "paginas": [
+      121,
+      128
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF09LP08",
+      "EF69LP13"
+     ],
+     "habilidade": "EF09LP08",
+     "aulas": 1,
+     "paginas": [
+      129,
+      129
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Conto: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP47",
+      "EF89LP33",
+      "EF89LP56"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      130,
+      130
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "Onde está o amor?",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: conto",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP47",
+      "EF69LP51",
+      "EF89LP33",
+      "EF89LP35",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 2,
+     "paginas": [
+      131,
+      133
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Leitura",
+     "titulo": "Leitura: Todas as cartas de amor são ridículas, de Fernando Pessoa",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP53",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      134,
+      134
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP48",
+      "EF69LP54",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP11",
+     "aulas": 1,
+     "paginas": [
+      135,
+      135
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: declamação de poema",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF89LP32",
+      "EF09LP06",
+      "EF69LP46",
+      "EF69LP48",
+      "EF69LP53",
+      "EF69LP54",
+      "EF89LP33"
+     ],
+     "habilidade": "EF09LP06",
+     "aulas": 1,
+     "paginas": [
+      136,
+      136
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Cruzando linguagens",
+     "titulo": "Cruzando linguagens",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF89LP32",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP32",
+     "aulas": 1,
+     "paginas": [
+      137,
+      138
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF89LP27",
+      "EF89LP32",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP27",
+     "aulas": 1,
+     "paginas": [
+      139,
+      139
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Análise linguística: Variação linguística – estrangeirismos"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP44",
+      "EF69LP48",
+      "EF89LP32",
+      "EF89LP33",
+      "EF09LP12"
+     ],
+     "habilidade": "EF09LP12",
+     "aulas": 1,
+     "paginas": [
+      140,
+      142
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "De olho na escrita",
+     "titulo": "De olho na escrita: C, Ç ou SS?",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP56",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      143,
+      144
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Conto contemporâneo: construção e recursos expressivos",
+      "Miniconto"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP23",
+      "EF69LP46",
+      "EF69LP47",
+      "EF69LP54",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      145,
+      148
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: conto contemporâneo e miniconto",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP51",
+      "EF89LP35"
+     ],
+     "habilidade": "EF89LP35",
+     "aulas": 1,
+     "paginas": [
+      149,
+      150
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: leitura dramatizada de contos em vídeo",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP12",
+      "EF69LP51",
+      "EF69LP53"
+     ],
+     "habilidade": "EF69LP12",
+     "aulas": 1,
+     "paginas": [
+      151,
+      151
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "Cartas de amor? Ridículo!",
+     "secao": "Passando a limpo",
+     "titulo": "Passando a limpo",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP05",
+      "EF69LP44",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP11",
+     "aulas": 1,
+     "paginas": [
+      152,
+      153
+     ]
+    },
+    {
+     "capitulo": null,
+     "secao": "Intervalo",
+     "titulo": "Intervalo (projeto): Literatura em revista",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP06",
+      "EF69LP46",
+      "EF69LP49",
+      "EF69LP51",
+      "EF89LP08"
+     ],
+     "habilidade": "EF89LP08",
+     "aulas": 3,
+     "paginas": [
+      154,
+      155
+     ]
+    }
+   ],
+   "capitulos": [
+    {
+     "numero": 1,
+     "titulo": "O tempo do amor",
+     "objetivos": [
+      "ler poemas de importantes poetas brasileiros",
+      "praticar a declamação de poemas",
+      "reconhecer orações subordinadas adjetivas",
+      "retomar o conceito de adjetivos pátrios",
+      "retomar as características do poema e da paródia de poema",
+      "estudar diferentes estruturas e métricas de poemas",
+      "produzir um poema ou uma paródia de poema"
+     ]
+    },
+    {
+     "numero": 2,
+     "titulo": "Onde está o amor?",
+     "objetivos": [
+      "ler e interpretar um conto",
+      "refletir sobre as orações subordinadas adverbiais e seus sentidos",
+      "classificar orações subordinadas adverbiais",
+      "retomar os conhecimentos sobre conjunções e locuções conjuntivas",
+      "relembrar o conhecimento sobre preposições e locuções prepositivas",
+      "observar a estrutura e as características do gênero conto",
+      "produzir a continuação de um conto"
+     ]
+    },
+    {
+     "numero": 3,
+     "titulo": "Cartas de amor? Ridículo!",
+     "objetivos": [
+      "ler, analisar e declamar um poema",
+      "ler e analisar uma crônica e suas relações intertextuais com uma pintura e com o poema lido; LXIX",
+      "comparar a abordagem de gêneros textuais distintos acerca do mesmo tema (cartas de amor)",
+      "estudar estrangeirismos",
+      "estudar o uso das letras C, S ou SS para representar certo som",
+      "compreender a estrutura de um conto contemporâneo",
+      "estudar os tempos narrativos em um conto",
+      "ler minicontos",
+      "produzir conto e miniconto",
+      "produzir vídeo com a leitura dramatizada de contos"
+     ]
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "titulo": "Ser jovem",
+   "etapas": [
+    {
+     "capitulo": null,
+     "secao": "Abertura",
+     "titulo": "Abertura da unidade: Ser jovem",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP46",
+      "EF69LP49",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      156,
+      158
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "Leitura",
+     "titulo": "Leitura: Cruzamento, de Antonio Prata",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP53",
+      "EF89LP33",
+      "EF69LP13",
+      "EF69LP15"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 2,
+     "paginas": [
+      160,
+      161
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP47",
+      "EF89LP21",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP21",
+     "aulas": 2,
+     "paginas": [
+      162,
+      163
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP47",
+      "EF89LP33",
+      "EF09LP11",
+      "EF69LP15",
+      "EF69LP44",
+      "EF89LP15"
+     ],
+     "habilidade": "EF09LP11",
+     "aulas": 1,
+     "paginas": [
+      164,
+      164
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Figuras de sintaxe",
+      "Polissíndeto",
+      "Assíndeto",
+      "Elipse",
+      "Zeugma",
+      "Pleonasmo",
+      "Anáfora",
+      "Inversão",
+      "Silepse"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP48",
+      "EF89LP37"
+     ],
+     "habilidade": "EF89LP37",
+     "aulas": 2,
+     "paginas": [
+      165,
+      169
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP04",
+      "EF69LP05",
+      "EF89LP37"
+     ],
+     "habilidade": "EF89LP37",
+     "aulas": 1,
+     "paginas": [
+      170,
+      171
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Texto dissertativo-argumentativo (I): construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF89LP04",
+      "EF89LP06",
+      "EF89LP14",
+      "EF89LP23"
+     ],
+     "habilidade": "EF89LP04",
+     "aulas": 1,
+     "paginas": [
+      172,
+      173
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Conflito de gerações",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: texto dissertativo-argumentativo (I)",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP08",
+      "EF69LP18",
+      "EF69LP34",
+      "EF89LP04",
+      "EF89LP06",
+      "EF89LP14",
+      "EF09LP03"
+     ],
+     "habilidade": "EF09LP03",
+     "aulas": 2,
+     "paginas": [
+      174,
+      177
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "Leitura",
+     "titulo": "Leitura: Adolescência, de Drauzio Varella",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF89LP03",
+      "EF89LP04"
+     ],
+     "habilidade": "EF89LP03",
+     "aulas": 1,
+     "paginas": [
+      178,
+      179
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP20",
+      "EF69LP21",
+      "EF69LP24",
+      "EF67LP15",
+      "EF67LP28",
+      "EF69LP29",
+      "EF89LP04",
+      "EF89LP29",
+      "EF09LP02"
+     ],
+     "habilidade": "EF09LP02",
+     "aulas": 1,
+     "paginas": [
+      180,
+      181
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP15",
+      "EF69LP24",
+      "EF67LP23"
+     ],
+     "habilidade": "EF69LP15",
+     "aulas": 1,
+     "paginas": [
+      182,
+      182
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "De olho no gráfico",
+     "titulo": "De olho no gráfico",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP30",
+      "EF69LP32",
+      "EF69LP33",
+      "EF69LP42",
+      "EF89LP18",
+      "EF89LP20"
+     ],
+     "habilidade": "EF89LP18",
+     "aulas": 2,
+     "paginas": [
+      183,
+      186
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Concordância",
+      "Concordância nominal",
+      "Regra geral",
+      "Regras especiais de acordo com a norma-padrão"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP05",
+      "EF69LP43",
+      "EF69LP56",
+      "EF89LP06",
+      "EF09LP04",
+      "EF09LP05",
+      "EF09LP06",
+      "EF09LP07"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 2,
+     "paginas": [
+      187,
+      194
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP04",
+      "EF69LP17",
+      "EF69LP56",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      195,
+      195
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Texto dissertativo-argumentativo (II): construção e recursos expressivos",
+      "Tipos de argumento: autoridade e comprovação"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP16",
+      "EF89LP04",
+      "EF89LP06",
+      "EF89LP14",
+      "EF89LP17"
+     ],
+     "habilidade": "EF89LP04",
+     "aulas": 1,
+     "paginas": [
+      196,
+      197
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "De repente, cresci!",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: texto dissertativo-argumentativo (II)",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP18",
+      "EF89LP04",
+      "EF89LP10",
+      "EF09LP03"
+     ],
+     "habilidade": "EF09LP03",
+     "aulas": 2,
+     "paginas": [
+      198,
+      202
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Leitura",
+     "titulo": "Leitura: A crueldade dos jovens, de Walcyr Carrasco",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      203,
+      204
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF89LP03",
+      "EF89LP04",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP03",
+     "aulas": 1,
+     "paginas": [
+      205,
+      205
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: leitura expressiva do texto",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP17",
+      "EF69LP21",
+      "EF69LP44",
+      "EF69LP53",
+      "EF69LP55",
+      "EF89LP06",
+      "EF89LP27",
+      "EF89LP32",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP06",
+     "aulas": 1,
+     "paginas": [
+      206,
+      205
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Cruzando linguagens",
+     "titulo": "Cruzando linguagens",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP17",
+      "EF69LP21",
+      "EF69LP44",
+      "EF69LP53",
+      "EF69LP55",
+      "EF89LP06",
+      "EF89LP27",
+      "EF89LP32",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP06",
+     "aulas": 1,
+     "paginas": [
+      206,
+      206
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF89LP27"
+     ],
+     "habilidade": "EF89LP27",
+     "aulas": 1,
+     "paginas": [
+      207,
+      207
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Concordância verbal",
+      "Regra geral",
+      "Concordância do verbo com o sujeito simples",
+      "Concordância do verbo com o sujeito composto",
+      "Concordância do verbo ser",
+      "Casos especiais de concordância"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP04",
+      "EF69LP55",
+      "EF69LP56",
+      "EF09LP05"
+     ],
+     "habilidade": "EF09LP05",
+     "aulas": 1,
+     "paginas": [
+      208,
+      216
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP55",
+      "EF69LP56",
+      "EF89LP04",
+      "EF89LP14",
+      "EF09LP07"
+     ],
+     "habilidade": "EF09LP07",
+     "aulas": 1,
+     "paginas": [
+      217,
+      219
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Para escrever com",
+     "titulo": "Para escrever com informatividade e fundamentação argumentativa",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP17",
+      "EF69LP44",
+      "EF89LP04",
+      "EF89LP06",
+      "EF89LP32"
+     ],
+     "habilidade": "EF89LP04",
+     "aulas": 1,
+     "paginas": [
+      220,
+      224
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Progressão temática: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP08",
+      "EF69LP16",
+      "EF69LP18",
+      "EF89LP29",
+      "EF09LP08",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP08",
+     "aulas": 1,
+     "paginas": [
+      225,
+      227
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: texto dissertativo-argumentativo (III)",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP07",
+      "EF69LP08",
+      "EF69LP18",
+      "EF89LP04",
+      "EF89LP10",
+      "EF09LP03"
+     ],
+     "habilidade": "EF09LP03",
+     "aulas": 1,
+     "paginas": [
+      228,
+      230
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O jovem e o consumo",
+     "secao": "Passando a limpo",
+     "titulo": "Passando a limpo",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP47",
+      "EF89LP33",
+      "EF89LP37"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      231,
+      231
+     ]
+    },
+    {
+     "capitulo": null,
+     "secao": "Intervalo",
+     "titulo": "Intervalo (projeto): O papel do jovem no mundo contemporâneo",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP07",
+      "EF69LP08",
+      "EF69LP25",
+      "EF89LP11",
+      "EF89LP27"
+     ],
+     "habilidade": "EF89LP11",
+     "aulas": 3,
+     "paginas": [
+      232,
+      233
+     ]
+    }
+   ],
+   "capitulos": [
+    {
+     "numero": 1,
+     "titulo": "Conflito de gerações",
+     "objetivos": [
+      "ler e analisar uma crônica",
+      "explorar elementos característicos do gênero em estudo",
+      "conhecer as figuras de sintaxe na construção do texto e os efeitos de sentido pretendidos",
+      "observar a relação entre linguagem verbal e linguagem não verbal em textos multissemióticos",
+      "observar as características de um texto dissertativo-argumentativo e produzir um texto dessa natureza"
+     ]
+    },
+    {
+     "numero": 2,
+     "titulo": "De repente, cresci!",
+     "objetivos": [
+      "ler e compreender um texto de divulgação científica",
+      "ler e interpretar gráficos",
+      "compreender as regras básicas de concordância nominal de acordo com a norma-padrão",
+      "observar uma redação feita por participante do Enem e observar o uso de alguns tipos de argumento",
+      "produzir um texto dissertativo-argumentativo com base em proposta de redação de processo seletivo de escola de Ensino Médio"
+     ]
+    },
+    {
+     "numero": 3,
+     "titulo": "O jovem e o consumo",
+     "objetivos": [
+      "ler e compreender uma crônica",
+      "identificar e analisar recursos linguísticos e estilísticos utilizados na produção de sentidos em crônicas",
+      "relacionar, de forma crítica, o tema do consumo abordado na crônica com o conteúdo de obras do chamado funk ostentação",
+      "aprofundar seus conhecimentos sobre as regras de concordância verbal",
+      "refletir sobre preconceito linguístico em relação, particularmente, às regras de concordância verbal",
+      "produzir um texto dissertativo-argumentativo seguindo as etapas de planejamento, escrita e revisão"
+     ]
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "titulo": "Nosso tempo",
+   "etapas": [
+    {
+     "capitulo": null,
+     "secao": "Abertura",
+     "titulo": "Abertura da unidade: Nosso tempo",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP46",
+      "EF69LP49",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      234,
+      236
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Leitura",
+     "titulo": "Leitura: Diáspora, de Arnaldo Antunes, Carlinhos Brown, Marisa Monte",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP48",
+      "EF89LP32",
+      "EF89LP33",
+      "EF89LP37"
+     ],
+     "habilidade": "EF89LP32",
+     "aulas": 1,
+     "paginas": [
+      238,
+      239
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP48",
+      "EF89LP32",
+      "EF89LP33",
+      "EF89LP37",
+      "EF09LP12",
+      "EF69LP54"
+     ],
+     "habilidade": "EF09LP12",
+     "aulas": 1,
+     "paginas": [
+      240,
+      242
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Cruzando linguagens",
+     "titulo": "Cruzando linguagens",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "PT",
+     "habilidades": [
+      "EF89LP32",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP32",
+     "aulas": 1,
+     "paginas": [
+      243,
+      245
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP15",
+      "EF89LP33",
+      "EF69LP06",
+      "EF69LP10",
+      "EF69LP16",
+      "EF69LP37",
+      "EF69LP39"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      246,
+      245
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: roda de discussão",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP15",
+      "EF89LP33",
+      "EF69LP06",
+      "EF69LP10",
+      "EF69LP16",
+      "EF69LP37",
+      "EF69LP39"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      246,
+      247
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Sintaxe de regência: regência nominal e regência verbal",
+      "Regência verbal",
+      "Regência nominal"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP56",
+      "EF09LP07"
+     ],
+     "habilidade": "EF09LP07",
+     "aulas": 2,
+     "paginas": [
+      248,
+      253
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP33",
+      "EF69LP42",
+      "EF69LP56",
+      "EF09LP07"
+     ],
+     "habilidade": "EF09LP07",
+     "aulas": 1,
+     "paginas": [
+      254,
+      255
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "De olho na escrita",
+     "titulo": "De olho na escrita: crase",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP56",
+      "EF89LP33",
+      "EF09LP04",
+      "EF09LP07"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      256,
+      258
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Debate regrado público: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP25",
+      "EF69LP26",
+      "EF69LP56",
+      "EF89LP12",
+      "EF89LP14",
+      "EF89LP15",
+      "EF89LP20"
+     ],
+     "habilidade": "EF89LP12",
+     "aulas": 1,
+     "paginas": [
+      259,
+      261
+     ]
+    },
+    {
+     "capitulo": 1,
+     "tituloCapitulo": "Mundo em movimento",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: debate regrado público",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP11",
+      "EF69LP13",
+      "EF69LP14",
+      "EF69LP15",
+      "EF69LP19",
+      "EF69LP25",
+      "EF69LP26",
+      "EF69LP40",
+      "EF69LP56",
+      "EF89LP12",
+      "EF89LP14",
+      "EF89LP15",
+      "EF89LP20"
+     ],
+     "habilidade": "EF89LP12",
+     "aulas": 1,
+     "paginas": [
+      262,
+      266
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Leitura",
+     "titulo": "Leitura: Psicopata ao volante, de Fernando Sabino",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP47",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      267,
+      268
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP47"
+     ],
+     "habilidade": "EF69LP47",
+     "aulas": 1,
+     "paginas": [
+      269,
+      269
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP47",
+      "EF89LP05",
+      "EF69LP15",
+      "EF89LP27",
+      "EF69LP53"
+     ],
+     "habilidade": "EF89LP05",
+     "aulas": 1,
+     "paginas": [
+      270,
+      269
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: leitura expressiva do texto",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP47",
+      "EF89LP05",
+      "EF69LP15",
+      "EF89LP27",
+      "EF69LP53"
+     ],
+     "habilidade": "EF89LP05",
+     "aulas": 1,
+     "paginas": [
+      270,
+      270
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "A ordem dos termos na oração e a colocação pronominal",
+      "Colocação pronominal"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP55",
+      "EF69LP56",
+      "EF89LP33",
+      "EF09LP04",
+      "EF09LP10"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 2,
+     "paginas": [
+      271,
+      274
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Semântica e discurso",
+     "titulo": "Semântica e discurso",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP55",
+      "EF69LP56",
+      "EF09LP10"
+     ],
+     "habilidade": "EF09LP10",
+     "aulas": 1,
+     "paginas": [
+      275,
+      277
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Para escrever com",
+     "titulo": "Para escrever com coerência e coesão: articulação",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP04",
+      "EF69LP18",
+      "EF69LP31",
+      "EF89LP29",
+      "EF09LP08",
+      "EF09LP11"
+     ],
+     "habilidade": "EF09LP08",
+     "aulas": 2,
+     "paginas": [
+      278,
+      282
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Carta aberta: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP20",
+      "EF69LP22",
+      "EF69LP27",
+      "EF89LP19"
+     ],
+     "habilidade": "EF89LP19",
+     "aulas": 1,
+     "paginas": [
+      283,
+      286
+     ]
+    },
+    {
+     "capitulo": 2,
+     "tituloCapitulo": "“Mais louco é quem me diz...”",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: carta aberta",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP06",
+      "EF69LP22",
+      "EF89LP19",
+      "EF09LP03",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP03",
+     "aulas": 1,
+     "paginas": [
+      287,
+      289
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Leitura",
+     "titulo": "Leitura: Calma, gente, de Ivan Angelo",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF69LP47",
+      "EF89LP33"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      290,
+      291
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Estudo do texto",
+     "titulo": "Estudo do texto",
+     "topicos": [
+      "Compreensão e interpretação",
+      "A linguagem do texto"
+     ],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP44",
+      "EF89LP32",
+      "EF89LP33",
+      "EF89LP37"
+     ],
+     "habilidade": "EF89LP32",
+     "aulas": 1,
+     "paginas": [
+      292,
+      292
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Oralidade em foco",
+     "titulo": "Oralidade em foco: leitura expressiva da crônica",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF89LP33",
+      "EF89LP37",
+      "EF69LP53",
+      "EF69LP54",
+      "EF69LP15",
+      "EF89LP27"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      293,
+      292
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Trocando ideias",
+     "titulo": "Trocando ideias",
+     "topicos": [],
+     "pratica": "Oralidade",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP44",
+      "EF89LP33",
+      "EF89LP37",
+      "EF69LP53",
+      "EF69LP54",
+      "EF69LP15",
+      "EF89LP27"
+     ],
+     "habilidade": "EF89LP33",
+     "aulas": 1,
+     "paginas": [
+      293,
+      293
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "A língua em foco",
+     "titulo": "A língua em foco",
+     "topicos": [
+      "Análise linguística: modalização epistêmica – avaliações sobre o valor e as condições de verdade de um enunciado"
+     ],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP02",
+      "EF89LP23",
+      "EF89LP31",
+      "EF09LP06"
+     ],
+     "habilidade": "EF09LP06",
+     "aulas": 2,
+     "paginas": [
+      294,
+      297
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "De olho na escrita",
+     "titulo": "De olho na escrita: questões notacionais da língua",
+     "topicos": [],
+     "pratica": "Análise linguística/semiótica",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP05",
+      "EF69LP56",
+      "EF89LP31",
+      "EF09LP04"
+     ],
+     "habilidade": "EF09LP04",
+     "aulas": 1,
+     "paginas": [
+      298,
+      300
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Produção de texto",
+     "titulo": "Produção de texto",
+     "topicos": [
+      "Peças e campanhas de propaganda: construção e recursos expressivos"
+     ],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP13",
+      "EF69LP17",
+      "EF89LP05",
+      "EF89LP06"
+     ],
+     "habilidade": "EF89LP05",
+     "aulas": 2,
+     "paginas": [
+      301,
+      304
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Agora é a sua vez",
+     "titulo": "Agora é a sua vez: peças e campanhas de propaganda",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP02",
+      "EF69LP07",
+      "EF69LP09",
+      "EF89LP06",
+      "EF89LP11"
+     ],
+     "habilidade": "EF89LP06",
+     "aulas": 1,
+     "paginas": [
+      305,
+      307
+     ]
+    },
+    {
+     "capitulo": 3,
+     "tituloCapitulo": "O tempo na vida contemporânea",
+     "secao": "Passando a limpo",
+     "titulo": "Passando a limpo",
+     "topicos": [],
+     "pratica": "Leitura",
+     "eixo": "AL",
+     "habilidades": [
+      "EF69LP03",
+      "EF69LP05",
+      "EF69LP29",
+      "EF69LP47",
+      "EF89LP31",
+      "EF89LP33",
+      "EF89LP37",
+      "EF09LP07"
+     ],
+     "habilidade": "EF09LP07",
+     "aulas": 1,
+     "paginas": [
+      308,
+      309
+     ]
+    },
+    {
+     "capitulo": null,
+     "secao": "Intervalo",
+     "titulo": "Intervalo (projeto): Problemas de nosso tempo: nossas soluções",
+     "topicos": [],
+     "pratica": "Produção de textos",
+     "eixo": "PT",
+     "habilidades": [
+      "EF69LP07",
+      "EF69LP08",
+      "EF69LP12",
+      "EF69LP13",
+      "EF69LP15",
+      "EF69LP19",
+      "EF89LP18",
+      "EF89LP22"
+     ],
+     "habilidade": "EF89LP18",
+     "aulas": 3,
+     "paginas": [
+      310,
+      312
+     ]
+    }
+   ],
+   "capitulos": [
+    {
+     "numero": 1,
+     "titulo": "Mundo em movimento",
+     "objetivos": [
+      "ler a letra de uma canção",
+      "comparar a letra da canção a um relato",
+      "refletir sobre a regência verbal e sobre a regência nominal",
+      "compreender os princípios básicos que envolvem a ocorrência do fenômeno da crase",
+      "participar de debate regrado, conhecendo as regras e os princípios básicos do gênero"
+     ]
+    },
+    {
+     "numero": 2,
+     "titulo": "“Mais louco é quem me diz...”",
+     "objetivos": [
+      "ler uma crônica humorística que faz uma crítica social",
+      "analisar o papel da colocação na estrutura das orações em língua portuguesa",
+      "reconhecer a importância da ordem dos termos nas orações para uma melhor compreensão do sentido do texto",
+      "estudar a disposição dos pronomes pessoais oblíquos átonos nas orações (colocação pronominal)",
+      "perceber a importância da articulação das frases e do texto como um todo para garantir sua coesão e coerência",
+      "ler e produzir uma carta aberta"
+     ]
+    },
+    {
+     "numero": 3,
+     "titulo": "O tempo na vida contemporânea",
+     "objetivos": [
+      "ler uma crônica",
+      "discutir as questões que envolvem o deslocamento urbano e a percepção do tempo do homem contemporâneo",
+      "refletir sobre o papel da modalização epistêmica na construção dos textos",
+      "empregar conscientemente certas expressões notacionais da língua",
+      "ler e produzir peças de campanha de propaganda"
+     ]
+    }
+   ]
+  }
+ ]
+}
