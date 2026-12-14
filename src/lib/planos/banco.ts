@@ -1,6 +1,16 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { ErroGeduc } from "@/lib/geduc/tipos";
-import { MAX_TEXTO_PLANO, novoIdItem, type ItemPlano, type Plano, type RegistroAula, type SituacaoAula } from "./tipos";
+import {
+  MAX_TEXTO_DOC,
+  MAX_TEXTO_PLANO,
+  novoIdItem,
+  type Calendario,
+  type DocumentoPlano,
+  type ItemPlano,
+  type Plano,
+  type RegistroAula,
+  type SituacaoAula,
+} from "./tipos";
 
 /**
  * Planos de aula no Supabase. Tudo passa pelo servidor com a chave de serviço
@@ -19,6 +29,9 @@ interface LinhaPlano {
   inicio: string;
   criado_em: string;
   atualizado_em: string;
+  /** migração de 15/12/2026: podem não existir */
+  calendario?: Calendario | null;
+  documento?: DocumentoPlano | null;
 }
 
 interface LinhaAula {
@@ -54,7 +67,37 @@ function paraPlano(l: LinhaPlano): Plano {
     inicio: String(l.inicio).slice(0, 10),
     criadoEm: l.criado_em,
     atualizadoEm: l.atualizado_em,
+    calendario: l.calendario && typeof l.calendario === "object" ? l.calendario : {},
+    documento: l.documento && typeof l.documento === "object" ? l.documento : {},
   };
+}
+
+const AVISO_MIGRACAO_CAL =
+  "Falta uma migração dos planos de aula: rode supabase/migracao-2026-12-15-planos-calendario.sql no SQL Editor do Supabase.";
+
+function falhaCal(e: { code?: string; message?: string } | null): never {
+  if (/calendario|documento/i.test(e?.message ?? "") && /column|coluna/i.test(e?.message ?? "")) {
+    throw new ErroGeduc(AVISO_MIGRACAO_CAL, "desconhecido");
+  }
+  falha(e);
+}
+
+/** Documento vindo da tela: só os campos conhecidos, texto limitado. */
+export function validarDocumento(v: unknown): DocumentoPlano {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const chaves: (keyof DocumentoPlano)[] = [
+    "secretaria", "escola", "endereco", "contato", "professor", "cpf", "turno", "titulo", "inicio", "fim",
+    "unidadesTematicas", "objetivos", "metodos", "avaliacao", "referencias", "atividades", "recursos", "observacao",
+  ];
+  const d: DocumentoPlano = {};
+  for (const k of chaves) if (o[k] !== undefined) d[k] = texto(o[k], MAX_TEXTO_DOC);
+  return d;
+}
+
+/** Guarda o calendário (mescla semanas novas por cima). */
+export async function salvarCalendario(cpf: string, id: string, c: Calendario): Promise<void> {
+  const { error } = await supabaseAdmin().from("planos").update({ calendario: c }).eq("id", id).eq("cpf", cpf);
+  if (error) falhaCal(error);
 }
 
 function paraAula(l: LinhaAula): RegistroAula {
@@ -161,17 +204,13 @@ export async function buscarPlano(cpf: string, id: string): Promise<{ plano: Pla
   return { plano: paraPlano(data as LinhaPlano), aulas: ((au ?? []) as LinhaAula[]).map(paraAula) };
 }
 
-/** O plano desta turma + componente (ou null). */
+/** O plano da disciplina que contém este componente, nesta turma (ou null). */
 export async function planoDoComponente(cpf: string, idTurma: string, idDisciplina: string): Promise<string | null> {
-  const { data, error } = await supabaseAdmin()
-    .from("planos")
-    .select("id")
-    .eq("cpf", cpf)
-    .eq("id_turma", idTurma)
-    .eq("id_disciplina", idDisciplina)
-    .maybeSingle();
+  // o plano é da disciplina: `id_disciplina` guarda os componentes ("308971,308972")
+  const { data, error } = await supabaseAdmin().from("planos").select("id, id_disciplina").eq("cpf", cpf).eq("id_turma", idTurma);
   if (error) falha(error);
-  return (data as { id: string } | null)?.id ?? null;
+  const p = ((data ?? []) as { id: string; id_disciplina: string }[]).find((x) => x.id_disciplina.split(",").includes(idDisciplina));
+  return p?.id ?? null;
 }
 
 export async function criarPlano(
@@ -185,6 +224,7 @@ export async function criarPlano(
     livro: string | null;
     itens: ItemPlano[];
     inicio: string;
+    documento?: DocumentoPlano;
   },
 ): Promise<string> {
   const { data, error } = await supabaseAdmin()
@@ -199,6 +239,7 @@ export async function criarPlano(
       livro: p.livro,
       itens: p.itens,
       inicio: p.inicio,
+      ...(p.documento && Object.keys(p.documento).length ? { documento: p.documento } : {}),
     })
     .select("id")
     .single();
@@ -214,8 +255,9 @@ export async function atualizarPlano(cpf: string, id: string, b: Record<string, 
   const mud: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
   if (b.itens !== undefined) mud.itens = validarItens(b.itens);
   if (b.inicio !== undefined) mud.inicio = validarData(b.inicio);
+  if (b.documento !== undefined) mud.documento = validarDocumento(b.documento);
   const { error } = await supabaseAdmin().from("planos").update(mud).eq("id", id).eq("cpf", cpf);
-  if (error) falha(error);
+  if (error) falhaCal(error);
 }
 
 export async function apagarPlano(cpf: string, id: string): Promise<void> {

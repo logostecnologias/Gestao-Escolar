@@ -7,8 +7,10 @@ import { Topo } from "@/components/Topo";
 import { Icone } from "@/components/Icone";
 
 interface Componente {
+  /** ids dos componentes do Geduc da disciplina ("308971,308972") */
   id: string;
   nome: string;
+  componentes: string[];
   livros: { id: string; titulo: string; editora: string }[];
   plano: { id: string; itens: number; dadas: number; total: number } | null;
 }
@@ -37,6 +39,7 @@ export default function PlanosCliente() {
 
   const [comps, setComps] = useState<Componente[] | null>(null);
   const [copiaveis, setCopiaveis] = useState<Copiavel[]>([]);
+  const [antigos, setAntigos] = useState<{ id: string; nomeDisciplina: string }[]>([]);
   const [erro, setErro] = useState("");
   // formulário de criar (um componente por vez)
   const [criando, setCriando] = useState<string | null>(null);
@@ -59,10 +62,11 @@ export default function PlanosCliente() {
       router.replace("/turmas");
       return;
     }
-    pedir<{ componentes: Componente[]; copiaveis: Copiavel[] }>(`/api/planos?${sufixo}`)
+    pedir<{ disciplinas: Componente[]; copiaveis: Copiavel[]; antigos: { id: string; nomeDisciplina: string }[] }>(`/api/planos?${sufixo}`)
       .then((d) => {
-        setComps(d.componentes);
+        setComps(d.disciplinas);
         setCopiaveis(d.copiaveis);
+        setAntigos(d.antigos ?? []);
       })
       .catch((e) => {
         setComps([]);
@@ -77,6 +81,16 @@ export default function PlanosCliente() {
     const outras = copiaveis.filter((p) => !(p.idTurma === idTurma && p.idDisciplina === c.id));
     setCopiaDe(outras.find((p) => p.nomeDisciplina === c.nome)?.id ?? outras[0]?.id ?? "");
     setModo(c.livros.length > 0 ? "livro" : outras.length > 0 ? "copia" : "vazio");
+  }
+
+  async function apagarAntigo(id: string) {
+    if (!confirm("Apagar este plano antigo? O que já foi lançado no Geduc continua lá.")) return;
+    try {
+      await pedir(`/api/planos/${id}`, "DELETE");
+      setAntigos((a) => a.filter((x) => x.id !== id));
+    } catch (e) {
+      tratar(e);
+    }
   }
 
   async function criar(c: Componente) {
@@ -117,7 +131,7 @@ export default function PlanosCliente() {
             <p>Abrindo {nomeTurma}…</p>
           </div>
         ) : comps.length === 0 ? (
-          !erro && <div className="alerta alerta-info">Nenhum componente curricular seu nesta turma no Geduc.</div>
+          !erro && <div className="alerta alerta-info">Nenhuma disciplina sua nesta turma no Geduc.</div>
         ) : (
           <div className="lista-planos">
             {comps.map((c) => {
@@ -126,10 +140,13 @@ export default function PlanosCliente() {
               return (
                 <div className="cartao-plano" key={c.id}>
                   <span className="titulo">{c.nome}</span>
+                  {c.componentes.length > 1 && (
+                    <span className="meta">No Geduc: {c.componentes.join(" + ")} — um plano só, cada aula vai para o horário certo.</span>
+                  )}
                   {c.plano ? (
                     <>
                       <span className="meta">
-                        {c.plano.dadas} de {c.plano.total} aulas dadas · {c.plano.itens} itens no plano
+                        {c.plano.dadas} de {c.plano.total} aulas dadas · {c.plano.itens} conteúdos
                       </span>
                       <span className="barra-plano" title={`${pct}%`}>
                         <span style={{ width: `${pct}%` }} />
@@ -221,6 +238,20 @@ export default function PlanosCliente() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {antigos.length > 0 && (
+          <div className="alerta alerta-info" style={{ marginTop: 18 }}>
+            Planos antigos desta turma, feitos por componente (agora o plano é por disciplina):
+            {antigos.map((a) => (
+              <div key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 8 }}>
+                <span>{a.nomeDisciplina}</span>
+                <button className="link-acao" onClick={() => apagarAntigo(a.id)}>
+                  Apagar
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>

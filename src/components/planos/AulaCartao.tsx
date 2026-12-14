@@ -33,7 +33,6 @@ export function AulaCartao({
   planoId,
   itens,
   habilidades,
-  idBimestre,
   onMudou,
   compacto = false,
   linkAlterar,
@@ -42,7 +41,6 @@ export function AulaCartao({
   planoId: string;
   itens: ItemPlano[];
   habilidades: { codigo: string; texto: string }[];
-  idBimestre: string;
   onMudou: () => void;
   compacto?: boolean;
   linkAlterar?: string;
@@ -71,7 +69,6 @@ export function AulaCartao({
       const r = await pedir<{ conferido: boolean; mensagem: string }>(`/api/planos/${planoId}/aulas`, "POST", {
         acao: "enviar",
         data: aula.data,
-        idBimestre,
         situacao,
         itemId,
         ...c,

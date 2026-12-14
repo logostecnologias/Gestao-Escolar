@@ -710,7 +710,7 @@ export default function ChamadaCliente() {
         <p>
           {contagem.p} presentes e {contagem.a} ausentes registrados no Geduc.
         </p>
-        <PlanoDoDia idTurma={idTurma} nomeTurma={nomeTurma} idDisciplina={disciplina} data={dataIso} idBimestre={idBimestre} />
+        <PlanoDoDia idTurma={idTurma} nomeTurma={nomeTurma} idDisciplina={disciplina} data={dataIso} />
         <div style={{ width: "100%", maxWidth: 320, marginTop: 10, display: "grid", gap: 10 }}>
           <button className="btn" onClick={() => router.replace(rotaHub)}>
             Voltar à turma

@@ -56,7 +56,7 @@ export function livroPorId(id: string | null | undefined): Livro | null {
 }
 
 /** Componente do Geduc que é de Português (os nomes variam: "LEIT. E ANALIS. LINGUISTICA" etc.). */
-function ehPortugues(nomeComponente: string): boolean {
+export function ehPortugues(nomeComponente: string): boolean {
   return /PORTUG|L[ÍI]NGUA PORT|LEIT|AN[ÁA]LIS|PRODU|TEXTUAL|REDA/i.test(nomeComponente) && !/ESTRANG|INGL|ESPANH/i.test(nomeComponente);
 }
 
@@ -133,4 +133,24 @@ export function itensDoLivro(livro: Livro, nomeComponente: string, novoId: () =>
     }
   }
   return itens;
+}
+
+export interface DisciplinaTurma {
+  /** ids dos componentes do Geduc, separados por vírgula (é o `idDisciplina` do plano) */
+  chave: string;
+  nome: string;
+  componentes: { id: string; nome: string }[];
+}
+
+/**
+ * Componentes do Geduc → disciplinas. Os de Português (no 9º: "Leit. e Análise
+ * Linguística" + "Leitura e Produção Textual") viram UMA disciplina, "Língua
+ * Portuguesa"; os demais ficam como estão.
+ */
+export function agruparDisciplinas(componentes: { id: string; nome: string }[]): DisciplinaTurma[] {
+  const pt = componentes.filter((c) => ehPortugues(c.nome));
+  const out: DisciplinaTurma[] = [];
+  if (pt.length) out.push({ chave: pt.map((c) => c.id).join(","), nome: "Língua Portuguesa", componentes: pt });
+  for (const c of componentes) if (!ehPortugues(c.nome)) out.push({ chave: c.id, nome: c.nome, componentes: [c] });
+  return out;
 }

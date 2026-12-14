@@ -104,6 +104,13 @@ export interface AulaConteudo {
 export interface SemanaConteudo {
   /** segunda-feira (aaaa-mm-dd) */
   segunda: string;
+  /**
+   * Período pedido ao Geduc (aaaa-mm-dd). Normalmente segunda → sábado; na
+   * semana que cruza a virada de bimestre, recortado ao bimestre (o Geduc
+   * recusa período fora do intervalo do bimestre).
+   */
+  inicio?: string;
+  fim?: string;
   aulas: AulaConteudo[];
   habilidades: HabilidadeGeduc[];
 }
@@ -118,14 +125,21 @@ function sabado(segunda: string): string {
   return new Date(Date.UTC(a, m - 1, d + 5)).toISOString().slice(0, 10);
 }
 
-function corpoBase(a: AlvoConteudo, segunda: string): URLSearchParams {
+function corpoBase(a: AlvoConteudo, inicio: string, fim: string): URLSearchParams {
   return new URLSearchParams({
     IDTURMA: a.idTurma,
     IDTURMASDISP: a.idDisciplina,
     IDAVALIACOES: a.idBimestre,
-    DTINICIO: br(segunda),
-    DTFIM: br(sabado(segunda)),
+    DTINICIO: br(inicio),
+    DTFIM: br(fim),
   });
+}
+
+/** A semana (seg → sáb) recortada ao intervalo do bimestre, se houver. */
+export function periodoDaSemana(segunda: string, iv?: { inicio: string; fim: string } | null): { inicio: string; fim: string } {
+  const sab = sabado(segunda);
+  if (!iv) return { inicio: segunda, fim: sab };
+  return { inicio: segunda < iv.inicio ? iv.inicio : segunda, fim: sab > iv.fim ? iv.fim : sab };
 }
 
 /** Valores de um campo de array (`NOME[]`) na ordem do formulário. */
@@ -213,14 +227,66 @@ export async function carregarSemanaAuto(
 }
 
 /** Carrega a semana de aulas de uma turma + componente (não grava). */
-export async function carregarSemana(cookie: string, a: AlvoConteudo, segunda: string): Promise<SemanaConteudo> {
-  await abrirTela(cookie, a.idTurma);
+export async function carregarSemana(
+  cookie: string,
+  a: AlvoConteudo,
+  segunda: string,
+  abrir = true,
+  periodo?: { inicio: string; fim: string },
+): Promise<SemanaConteudo> {
+  if (abrir) await abrirTela(cookie, a.idTurma);
+  const p = periodo ?? periodoDaSemana(segunda);
   const html = await postar(
     `engine.php?class=RegistrarConteudoFormNew&method=CarregaAlunoAbas&IDTURMA=${a.idTurma}`,
-    corpoBase(a, segunda),
+    corpoBase(a, p.inicio, p.fim),
     cookie,
   );
-  return lerSemanaHtml(html, segunda);
+  return { ...lerSemanaHtml(html, segunda), inicio: p.inicio, fim: p.fim };
+}
+
+export interface IntervaloBimestre {
+  id: string;
+  /** aaaa-mm-dd */
+  inicio: string;
+  fim: string;
+}
+
+/** "…fora do intervalo do 1º BIMESTRE que compreende de: 26/01/2026 até 10/04/2026" → datas. */
+export function intervaloDaMensagem(msg: string): { inicio: string; fim: string } | null {
+  const m = msg.match(/(\d{2})\/(\d{2})\/(\d{4})\D+?(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? { inicio: `${m[3]}-${m[2]}-${m[1]}`, fim: `${m[6]}-${m[5]}-${m[4]}` } : null;
+}
+
+/**
+ * As datas de cada bimestre. O Geduc só as revela no aviso de "período fora do
+ * intervalo": pedimos uma semana fora do ano letivo (só leitura) e lemos o aviso.
+ */
+export async function intervalosBimestres(
+  cookie: string,
+  a: Omit<AlvoConteudo, "idBimestre">,
+  bimestres: string[],
+  ano: number,
+): Promise<IntervaloBimestre[]> {
+  await abrirTela(cookie, a.idTurma);
+  const fora = segundaAntes(`${ano}-01-05`);
+  const out: IntervaloBimestre[] = [];
+  for (const id of bimestres) {
+    try {
+      await carregarSemana(cookie, { ...a, idBimestre: id }, fora, false);
+    } catch (e) {
+      const iv = e instanceof ErroGeduc ? intervaloDaMensagem(e.message) : null;
+      if (iv) out.push({ id, ...iv });
+      else if (!(e instanceof ErroGeduc && e.tipo === "validacao")) throw e;
+    }
+  }
+  return out.sort((x, y) => x.inicio.localeCompare(y.inicio));
+}
+
+function segundaAntes(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() - ((dt.getUTCDay() + 6) % 7));
+  return dt.toISOString().slice(0, 10);
 }
 
 export interface ConteudoNovo {
@@ -247,7 +313,7 @@ export function montarEnvioConteudo(
   semana: SemanaConteudo,
   novos: Map<string, ConteudoNovo>,
 ): { corpo: URLSearchParams; trocadas: number } {
-  const corpo = corpoBase(a, semana.segunda);
+  const corpo = corpoBase(a, semana.inicio ?? semana.segunda, semana.fim ?? sabado(semana.segunda));
   let trocadas = 0;
   for (const au of semana.aulas) {
     const n = novos.get(au.data);
@@ -270,8 +336,9 @@ export async function salvarConteudo(
   a: AlvoConteudo,
   segunda: string,
   novos: Map<string, ConteudoNovo>,
+  periodo?: { inicio: string; fim: string },
 ): Promise<{ mensagem: string; gravadas: number; esperadas: number }> {
-  const semana = await carregarSemana(cookie, a, segunda);
+  const semana = await carregarSemana(cookie, a, segunda, true, periodo);
   for (const d of novos.keys()) {
     if (!semana.aulas.some((x) => x.data === d)) throw new ErroGeduc(`O Geduc não tem aula sua neste componente em ${br(d)}.`, "validacao");
   }
@@ -287,7 +354,7 @@ export async function salvarConteudo(
   if (msg?.tipo === "erro") throw new ErroGeduc(msg.texto || "O Geduc recusou o conteúdo.", "desconhecido");
 
   // confere relendo: as linhas das datas têm a habilidade e os textos enviados
-  const depois = await carregarSemana(cookie, a, segunda);
+  const depois = await carregarSemana(cookie, a, segunda, false, periodo);
   let gravadas = 0;
   for (const au of depois.aulas) {
     const n = novos.get(au.data);

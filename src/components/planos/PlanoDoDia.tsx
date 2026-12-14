@@ -14,7 +14,6 @@ import { AulaCartao } from "./AulaCartao";
 
 interface Hoje {
   plano: { id: string; nomeDisciplina: string; itens: ItemPlano[] } | null;
-  idBimestre?: string;
   aula?: AulaVista | null;
   habilidades?: { codigo: string; texto: string }[];
 }
@@ -24,25 +23,23 @@ export function PlanoDoDia({
   nomeTurma,
   idDisciplina,
   data,
-  idBimestre,
 }: {
   idTurma: string;
   nomeTurma: string;
   idDisciplina: string;
   data: string;
-  idBimestre: string;
 }) {
   const [hoje, setHoje] = useState<Hoje | null>(null);
 
   const carregar = useCallback(async () => {
     try {
-      const q = new URLSearchParams({ turma: idTurma, disciplina: idDisciplina, data, bimestre: idBimestre });
+      const q = new URLSearchParams({ turma: idTurma, disciplina: idDisciplina, data });
       setHoje(await pedir<Hoje>(`/api/planos/hoje?${q}`));
     } catch {
       // o cartão é um extra: sem ele a chamada segue igual
       setHoje({ plano: null });
     }
-  }, [idTurma, idDisciplina, data, idBimestre]);
+  }, [idTurma, idDisciplina, data]);
 
   useEffect(() => {
     carregar();
@@ -58,7 +55,6 @@ export function PlanoDoDia({
         planoId={hoje.plano.id}
         itens={hoje.plano.itens}
         habilidades={hoje.habilidades ?? []}
-        idBimestre={hoje.idBimestre ?? idBimestre}
         onMudou={carregar}
         compacto
         linkAlterar={link}

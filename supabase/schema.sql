@@ -162,3 +162,7 @@ create table if not exists public.plano_aulas (
 alter table public.plano_aulas enable row level security;
 
 grant select, insert, update, delete on public.planos, public.plano_aulas to service_role;
+
+-- Planos de Aula: calendário (Geduc) e documentos (migracao-2026-12-15-planos-calendario.sql)
+alter table public.planos add column if not exists calendario jsonb not null default '{}'::jsonb;
+alter table public.planos add column if not exists documento  jsonb not null default '{}'::jsonb;
