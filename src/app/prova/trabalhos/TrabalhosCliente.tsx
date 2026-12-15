@@ -44,7 +44,7 @@ export default function TrabalhosCliente() {
   const trilhaBase = [
     { rotulo: "Turmas", href: "/turmas" },
     { rotulo: nomeTurma, href: rotaHub },
-    { rotulo: "Provas", href: `/prova?${sufixo}` },
+    { rotulo: "Avaliações", href: `/avaliacoes?${sufixo}` },
   ];
 
   return id ? (
@@ -163,11 +163,11 @@ function Lista({
 
   return (
     <div className="tela">
-      <Topo trilha={[...trilhaBase, { rotulo: "Trabalhos" }]} />
+      <Topo trilha={[...trilhaBase, { rotulo: "Trabalhos e seminários" }]} />
       <div className="conteudo">
         <div className="cabeca-secao">
           <div>
-            <h1 className="secao-titulo">Trabalhos</h1>
+            <h1 className="secao-titulo">Trabalhos e seminários</h1>
             <p className="secao-sub">Seminários, trabalhos e apresentações: você digita a nota de cada aluno.</p>
           </div>
           {!novo && (
@@ -395,7 +395,7 @@ function Trabalho({
     }
   }
 
-  const trilha = [...trilhaBase, { rotulo: "Trabalhos", href: `/prova/trabalhos?${sufixo}` }, { rotulo: t?.titulo ?? "…" }];
+  const trilha = [...trilhaBase, { rotulo: "Trabalhos e seminários", href: `/prova/trabalhos?${sufixo}` }, { rotulo: t?.titulo ?? "…" }];
 
   if (!t) {
     return (

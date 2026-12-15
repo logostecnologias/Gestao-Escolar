@@ -200,7 +200,7 @@ export default function ProvasCliente() {
     const trilha = [
       { rotulo: "Turmas", href: "/turmas" },
       { rotulo: nomeTurma, href: rotaHub },
-      { rotulo: "Provas", href: `/prova?${sufixo}` },
+      { rotulo: "Avaliações", href: `/avaliacoes?${sufixo}` }, { rotulo: "Provas e gabaritos", href: `/prova?${sufixo}` },
       { rotulo: "Nova" },
     ];
     if (!ctx && !erro) {
@@ -385,14 +385,14 @@ export default function ProvasCliente() {
   }
 
   // ---- lista ----
-  const trilha = [{ rotulo: "Turmas", href: "/turmas" }, { rotulo: nomeTurma, href: rotaHub }, { rotulo: "Provas" }];
+  const trilha = [{ rotulo: "Turmas", href: "/turmas" }, { rotulo: nomeTurma, href: rotaHub }, { rotulo: "Avaliações", href: `/avaliacoes?${sufixo}` }, { rotulo: "Provas e gabaritos" }];
   return (
     <div className="tela">
       <Topo trilha={trilha} />
       <div className="conteudo">
         <div className="cabeca-secao">
           <div>
-            <h1 className="secao-titulo">Provas</h1>
+            <h1 className="secao-titulo">Provas e gabaritos</h1>
             <p className="secao-sub">Gabarito, cartões-resposta e correção pela câmera.</p>
           </div>
           <div className="acoes-notas acoes-provas">
@@ -403,9 +403,6 @@ export default function ProvasCliente() {
             )}
             <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/banco?${sufixo}`)}>
               Banco de questões
-            </button>
-            <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/trabalhos?${sufixo}`)}>
-              Trabalhos
             </button>
             <button className="btn btn-ocre btn-auto" onClick={abrirNova}>
               <Icone nome="mais" tamanho={20} traco={2.2} />

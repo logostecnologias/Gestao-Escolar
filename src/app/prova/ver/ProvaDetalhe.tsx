@@ -619,7 +619,7 @@ export default function ProvaDetalhe() {
   const trilhaBase = [
     { rotulo: "Turmas", href: "/turmas" },
     { rotulo: nomeTurma, href: `/turma/${idTurma}?nome=${encodeURIComponent(nomeTurma)}` },
-    { rotulo: "Provas", href: `/prova?${sufixo}` },
+    { rotulo: "Avaliações", href: `/avaliacoes?${sufixo}` }, { rotulo: "Provas e gabaritos", href: `/prova?${sufixo}` },
   ];
 
   if (!prova) {

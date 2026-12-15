@@ -112,7 +112,7 @@ export default function BancoCliente() {
   const trilha = [
     { rotulo: "Turmas", href: "/turmas" },
     { rotulo: nomeTurma, href: `/turma/${idTurma}?nome=${encodeURIComponent(nomeTurma)}` },
-    { rotulo: "Provas", href: `/prova?${sufixo}` },
+    { rotulo: "Avaliações", href: `/avaliacoes?${sufixo}` }, { rotulo: "Provas e gabaritos", href: `/prova?${sufixo}` },
     { rotulo: "Banco de questões" },
   ];
 

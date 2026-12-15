@@ -149,7 +149,7 @@ export default function BoletimCliente() {
   const trilha = [
     { rotulo: "Turmas", href: "/turmas" },
     { rotulo: nomeTurma, href: `/turma/${idTurma}?nome=${encodeURIComponent(nomeTurma)}` },
-    { rotulo: "Provas", href: `/prova?${sufixo}` },
+    { rotulo: "Avaliações", href: `/avaliacoes?${sufixo}` },
     { rotulo: "Boletim" },
   ];
 

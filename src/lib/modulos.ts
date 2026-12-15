@@ -38,14 +38,14 @@ export const MODULOS: Modulo[] = [
     destaque: true,
   },
   {
-    chave: "provas",
-    nome: "Provas e Gabaritos",
-    descricao: "Marque o gabarito, imprima os cartões-resposta e corrija apontando a câmera.",
+    chave: "avaliacoes",
+    nome: "Avaliações",
+    descricao: "Provas e gabaritos (correção pela câmera), trabalhos e seminários, e o boletim da turma.",
     icone: "prova",
     cor: "#5B4FA3",
-    // módulo nosso (o Geduc não tem correção por cartão-resposta)
+    // módulo nosso (o Geduc não tem correção por cartão-resposta); as notas vão ao RegNotasForm
     geducClass: "",
-    rota: "/prova",
+    rota: "/avaliacoes",
     pronto: true,
     destaque: true,
   },
@@ -81,16 +81,6 @@ export const MODULOS: Modulo[] = [
     rota: "/planos",
     pronto: true,
     destaque: true,
-  },
-  {
-    chave: "avaliacoes",
-    nome: "Avaliações",
-    descricao: "Sub-avaliações e composição da nota do bimestre.",
-    icone: "avaliacoes",
-    cor: "#E3A52E",
-    geducClass: "AvaliacaoList",
-    rota: null,
-    pronto: false,
   },
   {
     chave: "fechamento-bim",

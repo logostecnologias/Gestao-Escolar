@@ -1168,3 +1168,9 @@ select {
     margin-left: auto;
   }
 }
+.modulo .desc-modulo {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--tinta-suave);
+  text-align: left;
+}
