@@ -303,12 +303,6 @@ function AbaCalendario({
         </button>
       </div>
 
-      {atrasadas > 0 && (
-        <div className="alerta alerta-info">
-          {atrasadas} aula{atrasadas > 1 ? "s" : ""} já passou{atrasadas > 1 ? "ram" : ""} sem confirmar. Toque no dia (em amarelo) para
-          confirmar ou marcar que não teve aula.
-        </div>
-      )}
 
       {modo === "mes" && (
         <VistaMes
@@ -739,32 +733,6 @@ function AbaAno({
 
       {msg && <div className="alerta alerta-ok">{msg}</div>}
       {!temCalendario && <div className="alerta alerta-info">As datas aparecem quando terminar a leitura do calendário no Geduc.</div>}
-      {temCalendario &&
-        [1, 2, 3, 4]
-          .filter((b) => bims[b - 1] && itens.filter((i) => i.bimestre === b).length > (diasPorBim[b] ?? 0))
-          .map((b) => (
-            <div className="alerta alerta-info" key={`cheio-${b}`}>
-              No {b}º bimestre há {itens.filter((i) => i.bimestre === b).length} conteúdos para {diasPorBim[b] ?? 0} dias de aula: mesmo com
-              1 aula cada, não cabe. Junte ou remova alguns conteúdos desse bimestre.
-            </div>
-          ))}
-      {temCalendario && semData > 0 && (
-        <div className="alerta alerta-info">
-          O plano tem {prog.total} aulas, mas o calendário tem {aulasDisponiveis}: {semData} conteúdo{semData > 1 ? "s" : ""} fica
-          {semData > 1 ? "m" : ""} sem data.
-          <button
-            className="btn btn-fantasma btn-auto"
-            style={{ marginTop: 10 }}
-            onClick={() => {
-              mudar(ajustarAoCalendario(itens, diasPorBim, dadas));
-              setMsg("");
-            }}
-          >
-            Ajustar ao calendário
-          </button>
-          <span className="dica-campo">Reparte as aulas de cada bimestre pelos dias que ele tem (cada conteúdo fica com pelo menos 1). Depois é só salvar.</span>
-        </div>
-      )}
 
       {[1, 2, 3, 4].map((b) => {
         const doBim = itens.filter((i) => i.bimestre === b);

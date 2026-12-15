@@ -124,7 +124,7 @@ export default function FichaCliente() {
   return (
     <div className="tela">
       <Topo trilha={trilha} />
-      <div className="conteudo conteudo-estreito">
+      <div className="conteudo">
         <h1 className="secao-titulo">{aluno.nome}</h1>
         <div className="ficha-sinais">
           <Sinais sinais={aluno.sinais} />
