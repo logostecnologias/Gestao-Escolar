@@ -115,7 +115,7 @@ export default function PlanosCliente() {
   return (
     <div className="tela">
       <Topo trilha={trilha} />
-      <div className="conteudo conteudo-estreito">
+      <div className="conteudo conteudo-largo">
         <h1 className="secao-titulo">Planos de Aula</h1>
         <p className="secao-sub">
           Monte o plano do ano uma vez. Em cada dia de aula o SIEG mostra o que vem a seguir — você confirma e ele lança no Geduc.

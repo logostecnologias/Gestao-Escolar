@@ -151,7 +151,7 @@ export default function PlanoCliente() {
     return (
       <div className="tela">
         <Topo trilha={trilha} />
-        <div className="conteudo conteudo-estreito">
+        <div className="conteudo conteudo-largo">
           {erro ? (
             <div className="alerta alerta-erro">{erro}</div>
           ) : (
@@ -195,7 +195,7 @@ export default function PlanoCliente() {
         </div>
       )}
       {erro && (
-        <div className="conteudo conteudo-estreito" style={{ paddingBottom: 0 }}>
+        <div className="conteudo conteudo-largo" style={{ paddingBottom: 0 }}>
           <div className="alerta alerta-erro">{erro}</div>
         </div>
       )}
@@ -283,7 +283,7 @@ function AbaCalendario({
   const datasAula = [...ag.keys()];
 
   return (
-    <div className="conteudo conteudo-medio">
+    <div className="conteudo conteudo-largo">
       <div className="cal-topo">
         <div className="segmentos segmentos-3" role="tablist">
           {(
@@ -716,7 +716,7 @@ function AbaAno({
   }
 
   return (
-    <div className="conteudo conteudo-medio" style={{ paddingBottom: sujo ? 120 : undefined }}>
+    <div className="conteudo conteudo-largo" style={{ paddingBottom: sujo ? 120 : undefined }}>
       <div className="resumo-plano">
         <div>
           <h1 className="secao-titulo">{plano.nomeDisciplina}</h1>
@@ -1017,7 +1017,7 @@ function AbaDocumentos({ r, tratar, onSalvo }: { r: Resposta; tratar: (e: unknow
   );
 
   return (
-    <div className="conteudo conteudo-medio" style={{ paddingBottom: sujo ? 120 : undefined }}>
+    <div className="conteudo conteudo-largo" style={{ paddingBottom: sujo ? 120 : undefined }}>
       <h1 className="secao-titulo">Documentos</h1>
       <p className="secao-sub">Para entregar à SEMED. Saem do mesmo plano; o Word dá para ajustar antes de entregar.</p>
 
@@ -1052,6 +1052,7 @@ function AbaDocumentos({ r, tratar, onSalvo }: { r: Resposta; tratar: (e: unknow
 
       <details className="dobra" open={semEscola}>
         <summary>Cabeçalho (escola e professor)</summary>
+        <div className="dobra-campos">
         {CAMPOS_CABECALHO.map(([k, rot]) => (
           <div className="campo" key={k}>
             <label htmlFor={`d-${k}`}>{rot}</label>
@@ -1068,12 +1069,19 @@ function AbaDocumentos({ r, tratar, onSalvo }: { r: Resposta; tratar: (e: unknow
             <input id="d-fim" type="date" value={doc.fim} onChange={(e) => campo("fim", e.target.value)} />
           </div>
         </div>
+        </div>
+        <div className="salvar-dobra">
+          <button className="btn btn-auto" onClick={salvar} disabled={salvando || !sujo}>
+            {salvando ? "Salvando…" : sujo ? "Salvar" : "Salvo"}
+          </button>
+        </div>
       </details>
 
       <details className="dobra">
         <summary>Textos do plano anual</summary>
+        <div className="dobra-campos">
         {CAMPOS_ANUAL.map(([k, rot, grande]) => (
-          <div className="campo" key={k}>
+          <div className={k === "objetivos" ? "campo campo-inteiro" : "campo"} key={k}>
             <label htmlFor={`d-${k}`}>{rot}</label>
             {grande ? (
               <textarea id={`d-${k}`} rows={k === "objetivos" ? 10 : 5} value={doc[k]} onChange={(e) => campo(k, e.target.value)} />
@@ -1082,17 +1090,13 @@ function AbaDocumentos({ r, tratar, onSalvo }: { r: Resposta; tratar: (e: unknow
             )}
           </div>
         ))}
-      </details>
-
-      {sujo && (
-        <div className="barra-fixa">
-          <div className="dentro">
-            <button className="btn" onClick={salvar} disabled={salvando}>
-              {salvando ? "Salvando…" : "Salvar dados do documento"}
-            </button>
-          </div>
         </div>
-      )}
+        <div className="salvar-dobra">
+          <button className="btn btn-auto" onClick={salvar} disabled={salvando || !sujo}>
+            {salvando ? "Salvando…" : sujo ? "Salvar" : "Salvo"}
+          </button>
+        </div>
+      </details>
     </div>
   );
 }

@@ -36,6 +36,8 @@
 .lista-planos {
   display: grid;
   gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  align-items: start;
 }
 .barra-plano {
   height: 8px;
@@ -224,8 +226,8 @@
 }
 
 /* plano do ano */
-.conteudo-medio {
-  max-width: 760px;
+.conteudo-largo {
+  max-width: 1240px;
 }
 .resumo-plano {
   display: flex;
@@ -402,7 +404,7 @@
 
 /* sincronizando o calendário */
 .faixa-sinc {
-  max-width: 760px;
+  max-width: 1240px;
   margin: 12px auto 0;
   padding: 10px 14px;
   width: calc(100% - 2 * var(--gutter));
@@ -608,4 +610,36 @@
 }
 .aula-plano[data-estado="prevista"] {
   border-style: dashed;
+}
+
+/* campos dos documentos: 2 colunas em tela larga */
+.dobra-campos {
+  display: grid;
+  gap: 0 20px;
+  padding-bottom: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dobra-campos > * {
+  min-width: 0;
+}
+@media (min-width: 860px) {
+  .dobra-campos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .dobra-campos .campo-inteiro,
+  .dobra-campos .campos-lado {
+    grid-column: 1 / -1;
+  }
+}
+.salvar-dobra {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 16px;
+}
+.dobra-campos .campos-lado > * {
+  min-width: 0;
+  flex: 1 1 0;
+}
+.dobra-campos input[type="date"] {
+  min-width: 0;
 }
