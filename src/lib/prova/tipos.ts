@@ -13,8 +13,12 @@ export interface AlunoProva {
 export const TODOS_COMPONENTES = "todos";
 export const NOME_TODOS_COMPONENTES = "Todos os componentes";
 
+/** "prova" (cartão-resposta) ou "trabalho" (seminário, trabalho etc.: nota digitada) */
+export type TipoAvaliacao = "prova" | "trabalho";
+
 export interface Prova {
   id: string;
+  tipo: TipoAvaliacao;
   idTurma: string;
   nomeTurma: string;
   idDisciplina: string;
@@ -69,6 +73,10 @@ export const MAX_ASSUNTO = 80;
 
 export interface ResumoProva {
   id: string;
+  tipo: TipoAvaliacao;
+  valor: number;
+  /** trabalhos: quantos alunos já têm nota */
+  comNota: number;
   titulo: string;
   dataProva: string | null;
   nomeDisciplina: string;

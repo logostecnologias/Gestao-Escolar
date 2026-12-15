@@ -14,7 +14,8 @@ export async function GET() {
   try {
     const s = await exigirSessao();
     const { provas, respostas } = await carregarProvasComRespostas(s.cpf, null);
-    return NextResponse.json(montarBancoQuestoes(provas, respostas));
+    // trabalhos não têm questões
+    return NextResponse.json(montarBancoQuestoes(provas.filter((p) => p.tipo !== "trabalho"), respostas));
   } catch (e) {
     return respostaErro(e);
   }

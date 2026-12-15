@@ -75,8 +75,11 @@ export function EnviarGeduc({
   onFechar,
   onSemSessao,
   onEnviou,
+  trabalho = false,
 }: {
   provaId: string;
+  /** trabalho: a nota é a digitada (não há cartão nem "nota da prova") */
+  trabalho?: boolean;
   valorProva: number;
   gabaritoCompleto: boolean;
   onFechar: () => void;
@@ -167,14 +170,14 @@ export function EnviarGeduc({
     return dados.linhas.map((l) => {
       const atual = l.geduc?.[coluna] ?? "";
       const ajuste = ajustes[String(l.numero)];
-      const ajustada = ajuste !== undefined;
-      const nota = ajustada ? ajuste : l.notaProva;
+      const ajustada = !trabalho && ajuste !== undefined;
+      const nota = ajuste !== undefined ? ajuste : l.notaProva;
       // fora do Geduc ou transferido: nem dá para ajustar
       const editavel = !!l.idAluno && !!l.geduc && !l.transferido;
       let motivo = "";
       if (!l.idAluno || !l.geduc) motivo = "não está no Geduc";
       else if (l.transferido) motivo = "transferido";
-      else if (nota === null) motivo = l.faltaDiscursiva ? "falta a discursiva" : "sem cartão";
+      else if (nota === null) motivo = l.faltaDiscursiva ? "falta a discursiva" : trabalho ? "sem nota" : "sem cartão";
       const pode = !motivo;
       const vai = pode && !fora.has(l.idAluno);
       const igual = pode && atual !== "" && Math.abs(Number(atual) - (nota ?? -1)) < 0.001;
@@ -183,7 +186,7 @@ export function EnviarGeduc({
       const daProva = l.notaProva !== null ? formatarNota(l.notaProva) : l.faltaDiscursiva ? "sem discursiva" : "sem cartão";
       return { l, atual, nota, ajustada, daProva, editavel, motivo, pode, vai, igual, substitui };
     });
-  }, [dados, coluna, fora, ajustes]);
+  }, [dados, coluna, fora, ajustes, trabalho]);
 
   const vao = situacoes.filter((s) => s.vai);
   const substituem = vao.filter((s) => s.substitui).length;
@@ -362,8 +365,8 @@ export function EnviarGeduc({
 
             {passaDoMaximo && (
               <div className="alerta alerta-erro">
-                A prova vale {formatarNota(valorProva)}, mas no Geduc cada nota vai até {formatarNota(dados.notaMaxima)}.
-                Mude o valor da prova no Gabarito.
+                {trabalho ? "O trabalho" : "A prova"} vale {formatarNota(valorProva)}, mas no Geduc cada nota vai até {formatarNota(dados.notaMaxima)}.
+                {trabalho ? "Mude o valor do trabalho." : "Mude o valor da prova no Gabarito."}
               </div>
             )}
 
@@ -384,10 +387,10 @@ export function EnviarGeduc({
               </div>
             )}
 
-            <p className="dica-campo g-dica">
+            {!trabalho && <p className="dica-campo g-dica">
               Toque na nota para mudar (ponto extra, segunda chamada). A nota que você digitar é a nota final: vai ao
               Geduc e ao boletim do SIEG e fica guardada quando você enviar.
-            </p>
+            </p>}
 
             <ul className="lista-geduc" aria-busy={carregando}>
               {situacoes.map((s) => (
@@ -437,7 +440,7 @@ export function EnviarGeduc({
                             {erroNota}
                           </span>
                         ) : (
-                          <span>Prova: {s.daProva}</span>
+                          !trabalho && <span>Prova: {s.daProva}</span>
                         )}
                         {s.ajustada && (
                           <button type="button" className="link-acao" onClick={() => voltarNotaProva(s.l)}>

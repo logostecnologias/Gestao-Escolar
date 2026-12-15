@@ -12,7 +12,6 @@ import { TODOS_COMPONENTES, formatarNota } from "@/lib/prova/tipos";
 import {
   MEDIA_ESCOLA,
   abaixoDaMedia,
-  gerarCsv,
   mediaDaColuna,
   mediaDoAluno,
   nomeArquivo,
@@ -20,7 +19,7 @@ import {
   type Celula,
   type ColunaBoletim,
 } from "@/lib/prova/relatorio";
-import { baixarTexto } from "@/lib/prova/baixar";
+import { baixarNotasPdf } from "@/lib/prova/pdfNotas";
 import { Topo } from "@/components/Topo";
 import { Icone } from "@/components/Icone";
 
@@ -114,39 +113,36 @@ export default function BoletimCliente() {
     }
   }
 
-  function exportar() {
+  async function exportar() {
     try {
-      const cab = [
-        "Aluno",
-        ...colunas.map((c) => `${c.titulo}${c.dataProva ? ` (${isoParaBR(c.dataProva).slice(0, 5)})` : ""} - vale ${formatarNota(c.valor)}`),
-        "Média (em 10)",
-        "Provas feitas",
-        "Sem cartão",
-      ];
+      const colunasPdf = ["Aluno", ...colunas.map((c) => c.titulo), "Média"];
       const corpo = linhas.map((l) => {
         const m = medias.get(l.chave)!;
         return [
           l.nome,
           ...colunas.map((c) => {
             const v = l.celulas[c.id];
-            if (typeof v === "number") {
-              if (l.parciais?.[c.id]) return `${formatarNota(v)} (sem discursiva)`;
-              if (l.ajustadas?.[c.id]) return `${formatarNota(v)} (ajustada)`;
-              return v;
-            }
-            return v === "falta" ? "sem cartão" : "";
+            return typeof v === "number" ? formatarNota(v) : v === "falta" ? "—" : "";
           }),
-          m.media,
-          m.feitas,
-          m.faltas,
+          m.media !== null ? formatarNota(m.media) : "",
         ];
       });
-      const rodape = ["Média da turma", ...colunas.map((c) => mediaDaColuna(linhas, c)), "", "", ""];
       const nomeDisc = disciplinas.find((d) => d.id === disciplina)?.nome ?? "";
       const nomeBim = BIMESTRES.find((b) => b.chave === bimestre)?.rotulo ?? "";
-      baixarTexto(`${nomeArquivo(`Boletim ${nomeTurma} ${nomeDisc} ${nomeBim}`)}.csv`, gerarCsv([cab, ...corpo, rodape]));
+      await baixarNotasPdf({
+        nomeArquivo: nomeArquivo(`Boletim ${nomeTurma} ${nomeDisc} ${nomeBim}`),
+        titulo: "Boletim da turma",
+        campos: [
+          ["Turma", nomeTurma],
+          ["Disciplina", nomeDisc],
+          ["Período", nomeBim],
+        ].filter(([, v]) => v) as [string, string][],
+        colunas: colunasPdf,
+        larguras: [Math.max(30, 60 - colunas.length * 4), ...colunas.map(() => 10), 10],
+        linhas: corpo,
+      });
     } catch {
-      setErro("Não consegui gerar a planilha. Tente de novo.");
+      setErro("Não consegui gerar o PDF. Tente de novo.");
     }
   }
 
@@ -176,11 +172,11 @@ export default function BoletimCliente() {
         <div className="cabeca-secao">
           <div>
             <h1 className="secao-titulo">Boletim da turma</h1>
-            <p className="secao-sub">Todas as provas corrigidas lado a lado. A média de cada aluno é em 10.</p>
+            <p className="secao-sub">Provas e trabalhos lado a lado. A média de cada aluno é em 10.</p>
           </div>
           {colunas.length > 0 && linhas.length > 0 && (
             <button className="btn btn-fantasma btn-auto" onClick={exportar}>
-              Baixar planilha
+              Baixar boletim (PDF)
             </button>
           )}
         </div>

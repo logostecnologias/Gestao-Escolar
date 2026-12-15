@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exigirSessao, respostaErro } from "@/lib/api";
 import { ErroGeduc } from "@/lib/geduc/tipos";
-import { criarProva, listarProvas, listarProvasAnteriores, validarNovaProva } from "@/lib/prova/banco";
+import { criarProva, criarTrabalho, listarProvas, listarProvasAnteriores, validarNovaProva, validarNovoTrabalho } from "@/lib/prova/banco";
 
 export const runtime = "nodejs";
 
@@ -27,8 +27,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const s = await exigirSessao();
-    const nova = validarNovaProva(await req.json());
-    const id = await criarProva(s.cpf, nova);
+    const b = await req.json();
+    // { tipo: "trabalho", … }: seminário, trabalho etc. (nota digitada)
+    const id = b?.tipo === "trabalho" ? await criarTrabalho(s.cpf, validarNovoTrabalho(b)) : await criarProva(s.cpf, validarNovaProva(b));
     return NextResponse.json({ id });
   } catch (e) {
     return respostaErro(e);

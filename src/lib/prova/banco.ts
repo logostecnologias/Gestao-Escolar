@@ -39,6 +39,8 @@ interface LinhaProva {
   valor_discursiva?: number | string | null;
   /** coluna da migração de 13/12/2026 (nota ajustada): pode não existir */
   notas_ajustadas?: Record<string, unknown> | null;
+  /** coluna da migração de 15/12/2026 (trabalhos): pode não existir */
+  tipo?: string | null;
   criado_em: string;
 }
 
@@ -60,6 +62,7 @@ function paraResposta(r: LinhaResposta): RespostaAluno {
 function paraProva(l: LinhaProva): Prova {
   return {
     id: l.id,
+    tipo: l.tipo === "trabalho" ? "trabalho" : "prova",
     idTurma: l.id_turma,
     nomeTurma: l.nome_turma,
     idDisciplina: l.id_disciplina,
@@ -289,7 +292,8 @@ export async function listarProvas(cpf: string, idTurma: string): Promise<Resumo
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("provas")
-    .select("id, titulo, data_prova, nome_disciplina, num_questoes, gabarito, alunos, criado_em, prova_respostas(count)")
+    // "*" e não colunas nomeadas: funciona antes e depois da migração dos trabalhos
+    .select("*, prova_respostas(count)")
     .eq("cpf", cpf)
     .eq("id_turma", idTurma)
     .order("criado_em", { ascending: false });
@@ -298,16 +302,111 @@ export async function listarProvas(cpf: string, idTurma: string): Promise<Resumo
     const contagem = (l.prova_respostas as unknown as { count: number }[] | null)?.[0]?.count ?? 0;
     return {
       id: l.id,
+      tipo: l.tipo === "trabalho" ? "trabalho" : "prova",
       titulo: l.titulo,
       dataProva: l.data_prova,
       nomeDisciplina: l.nome_disciplina,
       numQuestoes: l.num_questoes,
+      valor: Number(l.valor),
       corrigidas: contagem,
+      comNota: Object.keys(lerAjustes(l.notas_ajustadas)).length,
       totalAlunos: Array.isArray(l.alunos) ? l.alunos.length : 0,
       gabaritoCompleto: (l.gabarito as string[]).every((g) => g !== ""),
       criadoEm: l.criado_em,
     };
   });
+}
+
+const AVISO_MIGRACAO_TRABALHO =
+  "O banco ainda não tem a coluna dos trabalhos. Rode o arquivo supabase/migracao-2026-12-15-trabalhos.sql no SQL Editor do Supabase.";
+
+export interface NovoTrabalho {
+  idTurma: string;
+  nomeTurma: string;
+  idDisciplina: string;
+  nomeDisciplina: string;
+  titulo: string;
+  dataProva: string | null;
+  valor: number;
+  alunos: AlunoProva[];
+}
+
+export function validarNovoTrabalho(b: Record<string, unknown>): NovoTrabalho {
+  const idTurma = texto(b.idTurma, 20);
+  if (!/^\d+$/.test(idTurma)) throw new ErroGeduc("Turma inválida.", "validacao");
+  const titulo = texto(b.titulo, 120);
+  if (!titulo) throw new ErroGeduc("Dê um nome para o trabalho.", "validacao");
+  const valor = Number(b.valor ?? 10);
+  if (!(valor > 0 && valor <= 1000)) throw new ErroGeduc("Valor do trabalho inválido.", "validacao");
+  const dataProva = texto(b.dataProva, 10);
+  if (dataProva && !/^\d{4}-\d{2}-\d{2}$/.test(dataProva)) throw new ErroGeduc("Data inválida.", "validacao");
+  const brutos = Array.isArray(b.alunos) ? b.alunos : [];
+  if (brutos.length === 0) throw new ErroGeduc("Sem a lista de alunos da turma.", "validacao");
+  if (brutos.length > MAX_ALUNOS) throw new ErroGeduc(`Máximo de ${MAX_ALUNOS} alunos.`, "validacao");
+  const alunos: AlunoProva[] = brutos.map((a, i) => {
+    const o = (a ?? {}) as Record<string, unknown>;
+    return { numero: i + 1, idAluno: texto(o.idAluno, 30), nome: texto(o.nome, 120) };
+  });
+  return {
+    idTurma,
+    nomeTurma: texto(b.nomeTurma, 80),
+    idDisciplina: texto(b.idDisciplina, 30),
+    nomeDisciplina: texto(b.nomeDisciplina, 120),
+    titulo,
+    dataProva: dataProva || null,
+    valor: Math.round(valor * 100) / 100,
+    alunos,
+  };
+}
+
+/** Trabalho: uma linha em `provas` com tipo "trabalho", sem gabarito (a nota é digitada). */
+export async function criarTrabalho(cpf: string, t: NovoTrabalho): Promise<string> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("provas")
+    .insert({
+      cpf,
+      tipo: "trabalho",
+      id_turma: t.idTurma,
+      nome_turma: t.nomeTurma,
+      id_disciplina: t.idDisciplina,
+      nome_disciplina: t.nomeDisciplina,
+      titulo: t.titulo,
+      data_prova: t.dataProva,
+      num_questoes: 1,
+      num_alternativas: 2,
+      gabarito: [ANULADA],
+      valor: t.valor,
+      alunos: t.alunos,
+    })
+    .select("id")
+    .single();
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO_TRABALHO, "desconhecido");
+    falha(error);
+  }
+  return data!.id as string;
+}
+
+/** Notas do trabalho: {"nº do aluno": nota}, de 0 até o valor do trabalho. */
+export async function salvarNotasTrabalho(cpf: string, id: string, b: unknown): Promise<Record<string, number>> {
+  const p = await buscarProva(cpf, id);
+  if (p.tipo !== "trabalho") throw new ErroGeduc("Isso não é um trabalho.", "validacao");
+  const notas = validarAjustes(b, p);
+  for (const n of Object.values(notas)) {
+    if (n > p.valor) throw new ErroGeduc(`A nota vai de 0 a ${String(p.valor).replace(".", ",")}.`, "validacao");
+  }
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("provas")
+    .update({ notas_ajustadas: notas, atualizado_em: new Date().toISOString() })
+    .eq("id", id)
+    .eq("cpf", cpf);
+  if (error) {
+    if (semMigracao(error)) throw new ErroGeduc(AVISO_MIGRACAO_AJUSTE, "desconhecido");
+    falha(error);
+  }
+  return notas;
 }
 
 export async function criarProva(cpf: string, p: NovaProva): Promise<string> {
@@ -372,6 +471,7 @@ export async function listarProvasAnteriores(cpf: string): Promise<ProvaAnterior
       .range(de, de + PAGINA - 1);
     if (error) falha(error);
     for (const l of (data ?? []) as LinhaProva[]) {
+      if (l.tipo === "trabalho") continue;
       saida.push({
         id: l.id,
         titulo: l.titulo,
@@ -489,6 +589,11 @@ export async function atualizarProva(cpf: string, id: string, b: Record<string, 
     const v = Number(b.valor);
     if (!(v > 0 && v <= 1000)) throw new ErroGeduc("Valor da prova inválido.", "validacao");
     mud.valor = Math.round(v * 100) / 100;
+  }
+  if (b.dataProva !== undefined) {
+    const d = texto(b.dataProva, 10);
+    if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new ErroGeduc("Data inválida.", "validacao");
+    mud.data_prova = d || null;
   }
   if (b.assuntos !== undefined) mud.assuntos = validarAssuntos(b.assuntos, p.numQuestoes);
   if (b.valorDiscursiva !== undefined) {

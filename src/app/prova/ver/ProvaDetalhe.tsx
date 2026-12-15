@@ -20,8 +20,8 @@ import { EnviarGeduc } from "@/components/prova/EnviarGeduc";
 import { EditorAssuntos } from "@/components/prova/EditorAssuntos";
 import { UsarEmOutraTurma } from "@/components/prova/UsarEmOutraTurma";
 import { AnaliseQuestoes, DistribuicaoNotas } from "@/components/prova/AnaliseQuestoes";
-import { MEDIA_ESCOLA, abaixoDaMedia, gerarCsv, mediaDaProva, nomeArquivo, planilhaDaProva, resumirNotas } from "@/lib/prova/relatorio";
-import { baixarTexto } from "@/lib/prova/baixar";
+import { MEDIA_ESCOLA, abaixoDaMedia, mediaDaProva, nomeArquivo, resumirNotas } from "@/lib/prova/relatorio";
+import { baixarNotasPdf } from "@/lib/prova/pdfNotas";
 import { enviarFoto } from "@/lib/prova/fotoCliente";
 
 type Aba = "gabarito" | "cartoes" | "corrigir" | "notas" | "analise";
@@ -549,13 +549,34 @@ export default function ProvaDetalhe() {
     return m;
   }, [prova, respostas]);
 
-  function exportarPlanilha() {
+  async function exportarPlanilha() {
     if (!prova) return;
     try {
-      const csv = gerarCsv(planilhaDaProva(prova, gab, valorNum, respostas));
-      baixarTexto(`${nomeArquivo(`${prova.titulo} - ${nomeTurma}`)}.csv`, csv);
+      const ajustes = prova.notasAjustadas ?? {};
+      const lista = prova.alunos.length
+        ? prova.alunos.map((a) => ({ numero: a.numero, nome: a.nome }))
+        : respostas.map((r) => ({ numero: r.numero, nome: r.nome }));
+      const linhas = lista.map((a) => {
+        const aj = ajustes[String(a.numero)];
+        const r = porNumero.get(a.numero);
+        const nota = aj !== undefined ? formatarNota(aj) : r ? formatarNota(corrigirAluno(r).nota) : "sem cartão";
+        return [a.nome, nota];
+      });
+      await baixarNotasPdf({
+        nomeArquivo: nomeArquivo(`Notas ${prova.titulo} - ${nomeTurma}`),
+        titulo: `Notas — ${prova.titulo}`,
+        campos: [
+          ["Turma", nomeTurma],
+          ["Disciplina", prova.nomeDisciplina ?? ""],
+          ["Data", isoParaBR(prova.dataProva)],
+          ["Valor", formatarNota(valorNum)],
+        ].filter(([, v]) => v) as [string, string][],
+        colunas: ["Aluno", "Nota"],
+        larguras: [80, 20],
+        linhas,
+      });
     } catch {
-      setErro("Não consegui gerar a planilha. Tente de novo.");
+      setErro("Não consegui gerar o PDF. Tente de novo.");
     }
   }
 
@@ -940,7 +961,7 @@ export default function ProvaDetalhe() {
                     Copiar notas
                   </button>
                   <button className="btn btn-fantasma btn-auto" onClick={exportarPlanilha}>
-                    Baixar planilha
+                    Baixar notas (PDF)
                   </button>
                   {totalAlunos > 0 && (
                     <button className="btn btn-auto" onClick={() => setEnviarGeduc(true)}>

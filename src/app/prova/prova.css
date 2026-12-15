@@ -2228,3 +2228,81 @@
 .boletim td.b-parcial {
   color: var(--tinta-suave);
 }
+
+/* ============ trabalhos ============ */
+.form-trabalho {
+  margin-bottom: 22px;
+}
+.form-trabalho h2 {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+.campos-trabalho {
+  display: grid;
+  gap: 0 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+.sugestoes-trabalho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.chip-sugestao {
+  border: 1px solid var(--linha);
+  background: var(--cartao, #fff);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+.chip-sugestao:hover {
+  border-color: var(--lousa);
+  color: var(--lousa);
+}
+.notas-trabalho {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+}
+.notas-trabalho li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  padding: 8px 8px 8px 14px;
+}
+.notas-trabalho label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.notas-trabalho input {
+  width: 84px;
+  flex: none;
+  padding: 10px 8px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-sm);
+}
+.notas-trabalho input:focus {
+  outline: none;
+  border-color: var(--lousa);
+}
+.notas-trabalho li[data-erro] input {
+  border-color: #c0392b;
+  background: #fdecea;
+}

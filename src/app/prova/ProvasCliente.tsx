@@ -69,7 +69,7 @@ export default function ProvasCliente() {
       return;
     }
     pedir<{ provas: ResumoProva[] }>(`/api/provas?turma=${idTurma}`)
-      .then((d) => setProvas(d.provas))
+      .then((d) => setProvas(d.provas.filter((p) => p.tipo !== "trabalho")))
       .catch((e) => {
         setProvas([]);
         tratar(e);
@@ -403,6 +403,9 @@ export default function ProvasCliente() {
             )}
             <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/banco?${sufixo}`)}>
               Banco de questões
+            </button>
+            <button className="btn btn-fantasma btn-auto" onClick={() => router.push(`/prova/trabalhos?${sufixo}`)}>
+              Trabalhos
             </button>
             <button className="btn btn-ocre btn-auto" onClick={abrirNova}>
               <Icone nome="mais" tamanho={20} traco={2.2} />

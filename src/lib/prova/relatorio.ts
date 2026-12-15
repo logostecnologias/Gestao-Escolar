@@ -232,6 +232,8 @@ export function distribuirNotas(notas: number[], valor: number, faixas = 5): Fai
 /** O mínimo de uma prova que o boletim precisa. */
 export interface ProvaBoletim {
   id: string;
+  /** "trabalho": a nota é a digitada (notasAjustadas), sem cartão */
+  tipo?: "prova" | "trabalho";
   titulo: string;
   dataProva: string | null;
   criadoEm: string;
@@ -248,6 +250,7 @@ export interface ProvaBoletim {
 
 export interface ColunaBoletim {
   id: string;
+  tipo: "prova" | "trabalho";
   titulo: string;
   dataProva: string | null;
   idDisciplina: string;
@@ -345,6 +348,10 @@ export function montarBoletim(provas: ProvaBoletim[], respostas: Map<string, Res
       const r = porNumero.get(a.numero);
       // nota ajustada pelo professor: é a nota final, com ou sem cartão
       const ajuste = p.notasAjustadas?.[String(a.numero)];
+      if (p.tipo === "trabalho") {
+        l.celulas[p.id] = ajuste !== undefined ? ajuste : melhor(l.celulas[p.id], "falta");
+        continue;
+      }
       if (ajuste !== undefined) {
         l.celulas[p.id] = ajuste;
         (l.ajustadas ??= {})[p.id] = true;
@@ -367,6 +374,7 @@ export function montarBoletim(provas: ProvaBoletim[], respostas: Map<string, Res
 
   const colunas: ColunaBoletim[] = ordenadas.map((p) => ({
     id: p.id,
+    tipo: p.tipo === "trabalho" ? "trabalho" : "prova",
     titulo: p.titulo,
     dataProva: p.dataProva,
     idDisciplina: p.idDisciplina,

@@ -127,6 +127,8 @@ grant select, insert, update, delete on public.anotacoes to service_role;
 -- {"<nº do aluno na prova>": nota final}. Substitui a nota do cartão no
 -- Geduc e no boletim; {} = nenhum ajuste.
 alter table public.provas add column if not exists notas_ajustadas jsonb not null default '{}'::jsonb;
+-- Trabalhos (seminário etc.): mesma tabela, tipo 'trabalho'; a nota digitada fica em notas_ajustadas.
+alter table public.provas add column if not exists tipo text not null default 'prova';
 
 -- ============================================================
 -- PLANOS DE AULA (migração 14/12/2026; também em migracao-2026-12-14-planos.sql)
