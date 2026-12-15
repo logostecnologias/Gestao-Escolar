@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { exigirSessao, respostaErro } from "@/lib/api";
 import { ErroGeduc } from "@/lib/geduc/tipos";
 import { abrirRegistro } from "@/lib/geduc/cliente";
-import { buscarPlano, criarPlano, listarPlanos, validarData } from "@/lib/planos/banco";
+import { buscarPlano, criarPlano, listarPlanos } from "@/lib/planos/banco";
 import { agruparDisciplinas, itensDoLivro, livroPorId, livrosPara } from "@/lib/planos/livros";
 import { CAMPOS_ESCOLA, anoDaTurma, novoIdItem, progresso, type DocumentoPlano, type ItemPlano } from "@/lib/planos/tipos";
 
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     if (!ID.test(idTurma) || !IDS.test(idDisciplina)) throw new ErroGeduc("Turma ou disciplina inválida.", "validacao");
     const nomeTurma = String(b.nomeTurma ?? "").slice(0, 80);
     const nomeDisciplina = String(b.nomeDisciplina ?? "").slice(0, 120);
-    const inicio = b.inicio ? validarData(b.inicio) : new Date().toISOString().slice(0, 10);
+    const inicio = `${new Date().getFullYear()}-01-01`; // vale o ano letivo todo
     const anoEscolar = anoDaTurma(nomeTurma);
 
     let itens: ItemPlano[] = [];

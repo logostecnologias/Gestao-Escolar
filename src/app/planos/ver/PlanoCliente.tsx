@@ -636,7 +636,7 @@ function AbaAno({
   abrirDia: (d: string) => void;
 }) {
   const [itens, setItens] = useState<ItemPlano[]>(plano.itens);
-  const [inicio, setInicio] = useState(plano.inicio);
+  const inicio = plano.inicio;
   const [sujo, setSujo] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -693,9 +693,8 @@ function AbaAno({
     setSalvando(true);
     setMsg("");
     try {
-      const d = await pedir<Resposta>(`/api/planos/${plano.id}`, "PATCH", { itens, inicio });
+      const d = await pedir<Resposta>(`/api/planos/${plano.id}`, "PATCH", { itens });
       setItens(d.plano.itens);
-      setInicio(d.plano.inicio);
       setSujo(false);
       setMsg("Plano salvo.");
       onSalvo(d);
@@ -766,19 +765,6 @@ function AbaAno({
           <span className="dica-campo">Reparte as aulas de cada bimestre pelos dias que ele tem (cada conteúdo fica com pelo menos 1). Depois é só salvar.</span>
         </div>
       )}
-
-      <div className="campo" style={{ maxWidth: 260 }}>
-        <label htmlFor="inicio">O plano começa a valer em</label>
-        <input
-          id="inicio"
-          type="date"
-          value={inicio}
-          onChange={(e) => {
-            setInicio(e.target.value);
-            setSujo(true);
-          }}
-        />
-      </div>
 
       {[1, 2, 3, 4].map((b) => {
         const doBim = itens.filter((i) => i.bimestre === b);
@@ -921,7 +907,7 @@ function AbaAno({
         <div className="barra-fixa">
           <div className="dentro">
             {invalidos > 0 && <p className="dica-campo" style={{ margin: "0 0 6px" }}>{invalidos} conteúdo(s) com código BNCC inválido.</p>}
-            <button className="btn" onClick={salvar} disabled={salvando || invalidos > 0 || !inicio}>
+            <button className="btn" onClick={salvar} disabled={salvando || invalidos > 0}>
               {salvando ? "Salvando…" : "Salvar alterações"}
             </button>
           </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { SemSessao, hojeIso, pedir } from "@/lib/prova/http";
+import { SemSessao, pedir } from "@/lib/prova/http";
 import { Topo } from "@/components/Topo";
 import { Icone } from "@/components/Icone";
 
@@ -46,7 +46,6 @@ export default function PlanosCliente() {
   const [modo, setModo] = useState<Modo>("livro");
   const [livro, setLivro] = useState("");
   const [copiaDe, setCopiaDe] = useState("");
-  const [inicio, setInicio] = useState(hojeIso);
   const [ocupado, setOcupado] = useState(false);
 
   const tratar = useCallback(
@@ -105,7 +104,6 @@ export default function PlanosCliente() {
         modo,
         livro,
         copiaDe,
-        inicio,
       });
       router.push(`/planos/ver?id=${id}&${sufixo}&aba=ano`);
     } catch (e) {
@@ -219,17 +217,11 @@ export default function PlanosCliente() {
                         </div>
                       )}
 
-                      <div className="campo">
-                        <label htmlFor={`inicio-${c.id}`}>Começa a valer em</label>
-                        <input id={`inicio-${c.id}`} type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
-                        <span className="dica-campo">Aulas antes deste dia não recebem sugestão do plano.</span>
-                      </div>
-
                       <div className="campos-lado">
                         <button className="btn btn-fantasma" disabled={ocupado} onClick={() => setCriando(null)}>
                           Cancelar
                         </button>
-                        <button className="btn" disabled={ocupado || !inicio || (modo === "copia" && !copiaDe)} onClick={() => criar(c)}>
+                        <button className="btn" disabled={ocupado || (modo === "copia" && !copiaDe)} onClick={() => criar(c)}>
                           {ocupado ? "Criando…" : "Criar plano"}
                         </button>
                       </div>

@@ -64,7 +64,7 @@ function paraPlano(l: LinhaPlano): Plano {
     anoEscolar: l.ano_escolar,
     livro: l.livro,
     itens: Array.isArray(l.itens) ? l.itens : [],
-    inicio: String(l.inicio).slice(0, 10),
+    inicio: `${String(l.inicio).slice(0, 4)}-01-01`, // o plano vale o ano letivo todo
     criadoEm: l.criado_em,
     atualizadoEm: l.atualizado_em,
     calendario: l.calendario && typeof l.calendario === "object" ? l.calendario : {},
