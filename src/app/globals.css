@@ -345,7 +345,23 @@ select {
   color: #9aa39f;
   font-weight: 500;
 }
+.campo textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: #fff;
+  color: var(--tinta);
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
 .campo input:focus,
+.campo textarea:focus,
 .campo select:focus {
   outline: none;
   border-color: var(--lousa);
